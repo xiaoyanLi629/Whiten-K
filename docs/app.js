@@ -36,6 +36,50 @@ const cmGain = colormap(GAIN), cmAcc = colormap(ACC);
 const fill = (sel, items) => { sel.innerHTML = ''; items.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }); };
 const seg = (root, onPick) => root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; root.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); onPick(b.dataset.v); });
 
+// ================================================================================================ 0. leaderboard snapshot
+const LB = await fetch('evidence/leaderboards_2026-12-02.json').then((r) => r.json());
+const lbs = { board: 'id', by: 'avg' };
+fill($('#boardBy'), [['avg', 'average accuracy'], ...LB.subjects.map((s, i) => [i, s])]);
+const boardG = {};                                             // one <g> per entry and board, moved and resized on re-ranking
+const BW = 640, BL = 150, BR = 76, ROWH = 48;
+function buildBoard(key) {
+  const B = LB.boards[key], svg = S('svg', { viewBox: `0 0 ${BW} ${14 + ROWH * B.rows.length}`, role: 'img', 'aria-label': `Top five of the ${B.title} leaderboard` });
+  boardG[key] = { svg, rows: B.rows.map((r) => {
+    const g = S('g', { class: 'row' + (r.ours ? ' ours' : '') }), rank = T('', { x: 0, y: 16, class: 'm' }), nm = T(r.name, { x: 24, y: 16 }), bar = S('rect', { class: 'bar', x: BL, y: 2, height: 20, rx: 4, width: 0, fill: r.ours ? 'var(--snr)' : 'var(--mse)', opacity: r.ours ? 1 : 0.6 });
+    const v = T('', { y: 17, 'font-weight': r.ours ? 700 : 400 }), d = T('', { x: BL, y: 38, class: 'm', style: 'font-size:10px' }), sub = T(r.date.slice(0, 10), { x: 24, y: 33, class: 'm', style: 'font-size:10px' });
+    g.append(rank, nm, sub, bar, v, d); svg.append(g); return { g, rank, bar, v, d, r };
+  }) };
+}
+function drawBoard() {
+  if (!boardG[lbs.board]) buildBoard(lbs.board);
+  const B = LB.boards[lbs.board], by = lbs.by === 'avg' ? 'avg' : +lbs.by, val = (r) => (by === 'avg' ? r.avg : r.subs[by]);
+  const order = [...boardG[lbs.board].rows].sort((a, b) => val(b.r) - val(a.r)), vmax = Math.max(...order.map((o) => val(o.r))) * 1.1, lead = val(order[0].r);
+  order.forEach((o, i) => {
+    const x = val(o.r), w = (x / vmax) * (BW - BL - BR);
+    o.g.style.transform = `translateY(${8 + i * ROWH}px)`;
+    o.rank.textContent = String(i + 1); o.bar.style.width = w.toFixed(1) + 'px';
+    o.v.setAttribute('x', (BL + w + 7).toFixed(1)); o.v.textContent = x.toFixed(5);
+    o.d.textContent = i === 0 ? `leads the next by ${(x - val(order[1].r)).toFixed(5)}` : `${(lead - x).toFixed(5)} behind the first`;
+  });
+  $('#boardbars').replaceChildren(boardG[lbs.board].svg);
+  const me = order.findIndex((o) => o.r.ours), mine = B.rows.find((r) => r.ours), first = B.rows[0];
+  const metric = lbs.by === 'avg' ? 'average accuracy' : LB.subjects[+lbs.by];
+  $('#boardnote').textContent = `Bars start at zero. By ${metric}, among these five entries, xiaoyanli629 is ${['first', 'second', 'third', 'fourth', 'fifth'][me]}. Re-ranking uses only the five rows shown here, not the whole board.`;
+  $('#boardImg').src = B.image; $('#boardImg').alt = `Screenshot of the Codabench leaderboard, ${B.title}, ${LB.captured}`;
+  $('#boardFacts').innerHTML = `<dt>board</dt><dd><a href="${B.url}" target="_blank" rel="noopener">${B.title}</a></dd><dt>snapshot</dt><dd>${LB.captured}</dd><dt>our entry</dt><dd>${mine.avg} · submitted ${mine.date.slice(0, 10)}</dd><dt>rank on the board page</dt><dd><b>${B.rows.indexOf(mine) + 1}</b> by average accuracy</dd>`;
+  $('#boardStatus').innerHTML = lbs.board === 'id'
+    ? `First in the snapshot, ${(mine.avg - B.rows[1].avg).toFixed(5)} ahead of the second entry.`
+    : `Second in the snapshot. According to the authors' notes of that day (no screenshot was kept), the entry was first when it was submitted on 2026-11-26; on 2026-12-01 another entry with ${first.avg} was submitted.`;
+}
+seg($('#boardTabs'), (v) => { lbs.board = v; drawBoard(); });
+$('#boardBy').addEventListener('change', (e) => { lbs.by = e.target.value === 'avg' ? 'avg' : +e.target.value; drawBoard(); });
+const lb = $('#lb');
+function openShot(src, label) { $('#lbImg').src = src; $('#lbImg').alt = label; $('#lbLink').href = src; lb.hidden = false; }
+$('#boardShot').addEventListener('click', () => openShot(LB.boards[lbs.board].image, $('#boardImg').alt));
+lb.addEventListener('click', (e) => { if (e.target !== $('#lbLink')) lb.hidden = true; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.hidden = true; });
+drawBoard();
+
 // ================================================================================================ 1. cortex
 const ours = R.models.filter((m) => m.group !== 'baseline'), bases = R.models.filter((m) => m.group === 'baseline');
 const modelOpts = [['', '— models —'], ...[...R.models.filter((m) => m.group === 'ours'), ...bases, ...R.models.filter((m) => m.group === 'sweep')].map((m) => [m.id, m.label])].slice(1);
@@ -43,7 +87,7 @@ fill($('#selA'), modelOpts); fill($('#selB'), modelOpts);
 $('#selA').value = 'snr128'; $('#selB').value = 'mse12';
 fill($('#selFold'), [['all', 'mean of the four folds'], ...R.folds.map((f, i) => [i, `fold ${f}: ${R.foldLabel[f]}`])]);
 fill($('#selSubj'), [['all', 'mean of the four subjects'], ...R.subjects.map((s, i) => [i, s])]);
-const st1 = { mode: 'diff' };
+const st1 = { mode: 'diff', net: null, pin: null };
 let brain1;
 const tip1 = $('#tip1');
 function net(p) { return R.netNames[R.net[p]]; }
@@ -69,17 +113,42 @@ function updateBrain() {
   const svg = S('svg', { viewBox: `0 0 ${W} ${H}` });
   vals.forEach((v, i) => {
     const y = 8 + i * 25;
-    svg.append(T(R.netNames[i], { x: 0, y: y + 13, class: 'm' }), S('rect', { x: Math.min(X(0), X(v)), y, width: Math.abs(X(v) - X(0)), height: 17, rx: 3, fill: R.netColors[i] }), T(diff ? sg(v, 4) : v.toFixed(3), { x: X(v) + (v >= 0 ? 5 : -5), y: y + 13, 'text-anchor': v >= 0 ? 'start' : 'end' }));
+    const dim = st1.net !== null && st1.net !== i;
+    svg.append(T(R.netNames[i], { x: 0, y: y + 13, class: 'm', opacity: dim ? 0.4 : 1, 'font-weight': st1.net === i ? 700 : 400 }), S('rect', { x: Math.min(X(0), X(v)), y, width: Math.abs(X(v) - X(0)), height: 17, rx: 3, fill: R.netColors[i], opacity: dim ? 0.3 : 1, stroke: st1.net === i ? 'var(--ink)' : 'none', 'stroke-width': 1.5 }), T(diff ? sg(v, 4) : v.toFixed(3), { x: X(v) + (v >= 0 ? 5 : -5), y: y + 13, 'text-anchor': v >= 0 ? 'start' : 'end', opacity: dim ? 0.4 : 1 }));
+    const hit = S('rect', { x: 0, y: y - 3, width: W, height: 23, fill: 'transparent', style: 'cursor:pointer' });
+    hit.addEventListener('click', () => { st1.net = st1.net === i ? null : i; brain1.setNetFilter(st1.net); updateBrain(); syncClear(); });
+    svg.append(hit);
   });
   svg.append(S('line', { x1: X(0), x2: X(0), y1: 2, y2: H - 4, class: 'zero' }));
   $('#netbars').replaceChildren(svg);
+  if (st1.pin !== null) drawPin();
+}
+// every model's correlation in the clicked parcel, for the fold and subject chosen, sorted
+function drawPin() {
+  const p = st1.pin, box = $('#pinbars');
+  if (p === null) { box.innerHTML = `<p class="note" style="margin:6px 0 0">Every model's held-out correlation in that parcel, for the fold and subject chosen above. The two models A and B are marked.</p>`; return; }
+  const fold = $('#selFold').value === 'all' ? 'all' : +$('#selFold').value, subj = $('#selSubj').value === 'all' ? 'all' : +$('#selSubj').value;
+  const fs = fold === 'all' ? [0, 1, 2, 3] : [fold], ss = subj === 'all' ? [0, 1, 2, 3] : [subj];
+  const rows = R.models.map((m, mi) => { let t = 0; for (const f of fs) for (const s of ss) t += arr.r[((mi * NF + f) * NS_ + s) * NP + p]; return { id: m.id, label: m.label, v: t / (fs.length * ss.length), group: m.group }; }).sort((a, b) => b.v - a.v);
+  const W = 640, L = 215, RH = 17, H = 8 + rows.length * RH, vmax = Math.max(...rows.map((r) => r.v)) * 1.08, A = $('#selA').value, Bm = $('#selB').value;
+  const svg = S('svg', { viewBox: `0 0 ${W} ${H}` });
+  rows.forEach((r, i) => {
+    const y = 4 + i * RH, mark = r.id === A ? 'A' : r.id === Bm ? 'B' : '', w = Math.max(1, (r.v / vmax) * (W - L - 60)), col = r.id === A ? 'var(--snr)' : r.id === Bm ? 'var(--ink)' : 'var(--mse)';
+    svg.append(T((mark ? mark + ' · ' : '') + r.label, { x: 0, y: y + 12, class: mark ? '' : 'm', 'font-weight': mark ? 700 : 400, style: 'font-size:11.5px' }), S('rect', { x: L, y: y + 2, width: w, height: RH - 5, rx: 2, fill: col, opacity: mark ? 1 : 0.5 }), T(r.v.toFixed(3), { x: L + w + 6, y: y + 12, style: 'font-size:11.5px' }));
+  });
+  $('#pinTitle').innerHTML = `<b style="color:var(--ink)">${R.parcelNames[p]}</b> · ${net(p)} network · mean r of every model`;
+  box.replaceChildren(svg);
 }
 function parcelTip(p, e) {
   if (p == null) { tip1.hidden = true; return; }
   const v = brain1.vals1; tip1.hidden = false;
   tip1.innerHTML = `<b>${R.parcelNames[p]}</b><br>${net(p)} network<br>A ${v.a[p].toFixed(3)} · B ${v.b[p].toFixed(3)}<br>A − B <b class="${v.d[p] >= 0 ? 'pos' : 'neg'}">${sg(v.d[p], 3)}</b>`;
 }
-brain1 = new BrainView($('#v1'), hemis, { onHover: parcelTip });
+function pickParcel(p) { st1.pin = p; brain1.setSelected(p === null ? -1 : p); if (p === null) $('#pinTitle').textContent = 'Click a parcel on the cortex'; drawPin(); syncClear(); }
+function syncClear() { $('#clearSel').hidden = st1.net === null && st1.pin === null; }
+$('#clearSel').addEventListener('click', () => { st1.net = null; brain1.setNetFilter(null); pickParcel(null); updateBrain(); });
+brain1 = new BrainView($('#v1'), hemis, { onHover: parcelTip, onPick: pickParcel });
+brain1.setNets(R.net);
 $('#v1 .loading').remove();
 ['selA', 'selB', 'selFold', 'selSubj'].forEach((id) => $('#' + id).addEventListener('change', updateBrain));
 seg($('#mode'), (v) => { st1.mode = v; updateBrain(); });
@@ -185,6 +254,42 @@ function drawSpec() {
 }
 $('#kSlider').addEventListener('input', drawSpec);
 updateDir(); drawSpec();
+
+// ================================================================================================ 3b. geometry of the loss
+const geo = { r: 10, e: [1.25, 0.3], drag: false };
+const geoNoise = (() => { const g = rng(11); return Array.from({ length: 240 }, () => { const u = g() + 1e-9, v = g(); return [Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v), Math.sqrt(-2 * Math.log(u)) * Math.sin(2 * Math.PI * v)]; }); })();
+const GW = 620, GH = 440, GC = [GW / 2, GH / 2], GS = 100, FRAC = 0.84;
+function drawGeo() {
+  const l1 = 1, l2 = 1 / geo.r, [e1, e2] = geo.e, X = (x) => GC[0] + GS * x, Y = (y) => GC[1] - GS * y;
+  const svg = S('svg', { viewBox: `0 0 ${GW} ${GH}`, tabindex: 0, role: 'img', 'aria-label': 'Loss geometry in two output directions; drag the dot or use the arrow keys' });
+  const defs = S('defs'); [['aM', 'var(--mse)'], ['aP', 'var(--pw)']].forEach(([id, c]) => defs.append(S('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, S('path', { d: 'M0,0 L10,5 L0,10 z', style: `fill:${c}` })))); svg.append(defs);
+  svg.append(S('line', { x1: 8, x2: GW - 8, y1: GC[1], y2: GC[1], class: 'grid' }), S('line', { x1: GC[0], x2: GC[0], y1: 8, y2: GH - 8, class: 'grid' }), T('direction 1 · variance λ₁ = 1', { x: GW - 10, y: GH - 14, 'text-anchor': 'end', class: 'm' }), T(`direction 2 · λ₂ = 1/${geo.r.toFixed(geo.r < 10 ? 1 : 0)}`, { x: GC[0] + 8, y: 18, class: 'm' }));
+  if ($('#geoCloud').checked) geoNoise.forEach(([a, b]) => svg.append(S('circle', { cx: X(FRAC * Math.sqrt(l1) * a), cy: Y(FRAC * Math.sqrt(l2) * b), r: 2.1, fill: 'var(--muted)', opacity: 0.5 })));
+  const c = e1 * e1 / l1 + e2 * e2 / l2;
+  svg.append(S('circle', { cx: GC[0], cy: GC[1], r: GS * Math.hypot(e1, e2), fill: 'none', stroke: 'var(--mse)', 'stroke-width': 2.2 }), S('ellipse', { cx: GC[0], cy: GC[1], rx: GS * Math.sqrt(c * l1), ry: GS * Math.sqrt(c * l2), fill: 'none', stroke: 'var(--pw)', 'stroke-width': 2.4 }));
+  const unit = (x, y) => { const n = Math.hypot(x, y) || 1; return [x / n, y / n]; };
+  const dM = unit(-e1, -e2), dP = unit(-e1 / l1, -e2 / l2);
+  if ($('#geoArrows').checked) [[dM, 'aM', 'var(--mse)'], [dP, 'aP', 'var(--pw)']].forEach(([d, id, col]) => svg.append(S('line', { x1: X(e1), y1: Y(e2), x2: X(e1) + 74 * d[0], y2: Y(e2) - 74 * d[1], stroke: col, 'stroke-width': 3, 'marker-end': `url(#${id})` })));
+  svg.append(S('circle', { class: 'handle', cx: X(e1), cy: Y(e2), r: 9, fill: 'var(--ink)', stroke: 'var(--panel)', 'stroke-width': 2.5 }));
+  svg.append(S('rect', { x: 10, y: GH - 46, width: 10, height: 10, fill: 'var(--mse)' }), T('same MSE', { x: 25, y: GH - 37 }), S('rect', { x: 100, y: GH - 46, width: 10, height: 10, fill: 'var(--pw)' }), T('same whitened loss', { x: 115, y: GH - 37 }), T('arrows: steepest descent of each loss at the dot', { x: 10, y: GH - 14, class: 'm' }));
+  $('#geo').replaceChildren(svg); geo.svg = svg;
+  const mse = (e1 * e1 + e2 * e2) / 2, wl = c / 2, ang = Math.acos(Math.max(-1, Math.min(1, dM[0] * dP[0] + dM[1] * dP[1]))) * 180 / Math.PI, p2M = e2 * e2 / (e1 * e1 + e2 * e2), p2P = (e2 * e2 / l2) / c;
+  $('#geoOut').innerHTML = `<dt>MSE at the dot</dt><dd>${mse.toFixed(3)}</dd><dt>whitened loss at the dot</dt><dd>${wl.toFixed(3)}</dd><dt>angle between the two descent directions</dt><dd><b>${ang.toFixed(0)}°</b></dd><dt>share of the loss in direction 2 (this error)</dt><dd>MSE ${(100 * p2M).toFixed(0)} % · whitened ${(100 * p2P).toFixed(0)} %</dd>`;
+  $('#rVal').textContent = geo.r.toFixed(geo.r < 10 ? 1 : 0);
+  const sh = l2 / (l1 + l2), sv = S('svg', { viewBox: '0 0 360 86' });
+  [['MSE', 1 - sh, 'var(--mse)'], ['whitened', 0.5, 'var(--pw)']].forEach(([nm, a, col], i) => { const y = 6 + i * 38, w = 270; sv.append(T(nm, { x: 0, y: y + 18, class: 'm' }), S('rect', { x: 62, y, width: w * a, height: 26, fill: 'var(--muted)', opacity: 0.55, rx: 3 }), S('rect', { x: 62 + w * a, y, width: w * (1 - a), height: 26, fill: 'var(--good)', opacity: 0.8, rx: 3 }), T(`${(100 * a).toFixed(0)} %`, { x: 68, y: y + 18 }), T(`${(100 * (1 - a)).toFixed(0)} %`, { x: 62 + w * a + 6, y: y + 18, style: 'fill:#fff', 'font-weight': 600 }), S('rect', { x: 62, y, width: w, height: 26, fill: 'none', stroke: col, 'stroke-width': 1.6, rx: 3 })); });
+  $('#geoShare').replaceChildren(sv);
+  $('#geoNote').innerHTML = `Grey: direction 1, green: direction 2. For typical errors MSE gives direction 1 a share of λ₁/(λ₁+λ₂) = ${(100 * (1 - sh)).toFixed(0)} % of the loss; the whitened loss gives every direction the same share. Real data have hundreds of directions with a spectrum that falls steadily, so the first few dominate MSE even more.`;
+}
+function geoMove(ev) { const m = geo.svg.getScreenCTM().inverse(), pt = geo.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(m); geo.e = [Math.max(-3, Math.min(3, (q.x - GC[0]) / GS)), Math.max(-2.05, Math.min(2.05, (GC[1] - q.y) / GS))]; drawGeo(); }
+$('#geo').addEventListener('pointerdown', (ev) => { geo.drag = true; $('#geo').setPointerCapture(ev.pointerId); geoMove(ev); });
+$('#geo').addEventListener('pointermove', (ev) => { if (geo.drag) geoMove(ev); });
+$('#geo').addEventListener('pointerup', () => { geo.drag = false; });
+$('#geo').addEventListener('keydown', (ev) => { const d = { ArrowLeft: [-0.05, 0], ArrowRight: [0.05, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[ev.key]; if (d) { ev.preventDefault(); geo.e = [geo.e[0] + d[0], geo.e[1] + d[1]]; drawGeo(); geo.svg.focus(); } });
+$('#geoR').addEventListener('input', (ev) => { geo.r = 10 ** (2 * +ev.target.value / 100); drawGeo(); });
+['geoCloud', 'geoArrows'].forEach((id) => $('#' + id).addEventListener('change', drawGeo));
+$('#geoReset').addEventListener('click', () => { geo.e = [1.25, 0.3]; drawGeo(); });
+$('#geoR').value = 50; drawGeo();
 
 // ================================================================================================ 4. width-limited surrogate
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

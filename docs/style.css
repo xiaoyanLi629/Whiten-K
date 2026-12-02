@@ -83,3 +83,26 @@ footer { padding: 36px 0 60px; color: var(--muted); font-size: .9rem; }
 .chartbox > div, .chartbox > div > div { max-width: 100%; }
 #forest, #kchart, #tsplot, #pg { overflow-x: auto; }
 #forest svg { min-width: 640px; } #kchart svg { min-width: 620px; } #tsplot svg { min-width: 620px; } #pg svg { min-width: 520px; }
+
+/* ---- leaderboard snapshot, geometry playground, parcel pin, lightbox ---- */
+a.stat.link { color: inherit; display: block; } a.stat.link:hover { text-decoration: none; border-color: var(--snr); }
+.boardgrid { align-items: stretch; }
+.shot { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--soft); cursor: zoom-in; }
+.shot img { display: block; width: 100%; height: 230px; object-fit: cover; object-position: 50% 75%; }
+.shot span { position: absolute; right: 8px; bottom: 8px; background: var(--ink); color: var(--bg); font-size: .75rem; padding: 2px 9px; border-radius: 999px; }
+#boardbars svg g.row { transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+#boardbars svg rect.bar { transition: width .55s cubic-bezier(.2, .8, .2, 1); }
+#boardbars svg .ours text { font-weight: 600; }
+.geo { background: var(--canvas); } .geo svg { display: block; width: 100%; height: auto; touch-action: none; }
+.geo .handle { cursor: grab; } .geo .handle:active { cursor: grabbing; }
+#pinbars svg { width: 100%; height: auto; display: block; }
+.chip[hidden] { display: none; }
+#lb { position: fixed; inset: 0; z-index: 80; background: rgba(8, 10, 14, .86); display: grid; place-items: center; padding: 28px 18px 54px; overflow: auto; }
+#lb[hidden] { display: none; }
+#lb img { max-width: min(1400px, 96vw); width: auto; height: auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); background: #fff; }
+#lb button { position: fixed; top: 12px; right: 18px; font-size: 2rem; line-height: 1; background: transparent; color: #fff; border: 0; cursor: pointer; }
+#lb a { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); color: #cfd8e6; font-size: .85rem; }
+.geo, .geo svg, .geo svg text { user-select: none; -webkit-user-select: none; }
+.chartbox label .lv { display: flex; justify-content: space-between; gap: 8px; }
+.chartbox label .lv b { color: var(--ink); }
+#boardbars, #pinbars { overflow-x: auto; } #boardbars svg { min-width: 520px; } #pinbars svg { min-width: 500px; }

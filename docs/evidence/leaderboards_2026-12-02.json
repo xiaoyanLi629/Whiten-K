@@ -1,0 +1,158 @@
+{
+ "captured": "2026-12-02 09:17 (GMT+8, Codabench server time)",
+ "note": "The two boards are live and keep changing. These are the first five rows as displayed on the public Codabench pages at the time stated; the dated screenshots in this folder are the evidence.",
+ "subjects": [
+  "sub-01",
+  "sub-02",
+  "sub-03",
+  "sub-05"
+ ],
+ "boards": {
+  "id": {
+   "title": "In-distribution (Friends season 7)",
+   "competition": 9482,
+   "url": "https://www.codabench.org/competitions/9482/",
+   "image": "evidence/leaderboard_id_2026-12-02.jpg",
+   "rows": [
+    {
+     "name": "xiaoyanli629",
+     "date": "2026-11-20 08:58",
+     "submission": 1061055,
+     "avg": 0.35627,
+     "subs": [
+      0.38331,
+      0.36016,
+      0.3727,
+      0.30892
+     ],
+     "ours": true
+    },
+    {
+     "name": "ceokrma",
+     "date": "2026-11-10 06:12",
+     "submission": 1044958,
+     "avg": 0.34471,
+     "subs": [
+      0.36957,
+      0.35032,
+      0.35987,
+      0.2991
+     ],
+     "ours": false
+    },
+    {
+     "name": "Mind Lab (zfying)",
+     "date": "2026-09-25 00:29",
+     "submission": 943394,
+     "avg": 0.34277,
+     "subs": [
+      0.36869,
+      0.34724,
+      0.35756,
+      0.29759
+     ],
+     "ours": false
+    },
+    {
+     "name": "Yoshi",
+     "date": "2026-10-04 14:57",
+     "submission": 959729,
+     "avg": 0.33511,
+     "subs": [
+      0.35798,
+      0.34037,
+      0.35115,
+      0.29094
+     ],
+     "ours": false
+    },
+    {
+     "name": "itech",
+     "date": "2026-11-05 20:54",
+     "submission": 1035349,
+     "avg": 0.33504,
+     "subs": [
+      0.36072,
+      0.34168,
+      0.346,
+      0.29175
+     ],
+     "ours": false
+    }
+   ]
+  },
+  "ood": {
+   "title": "Out-of-distribution (OOD movies)",
+   "competition": 9483,
+   "url": "https://www.codabench.org/competitions/9483/",
+   "image": "evidence/leaderboard_ood_2026-12-02.jpg",
+   "rows": [
+    {
+     "name": "zpf666",
+     "date": "2026-12-01 07:31",
+     "submission": 1076740,
+     "avg": 0.30126,
+     "subs": [
+      0.32348,
+      0.28948,
+      0.32161,
+      0.27048
+     ],
+     "ours": false
+    },
+    {
+     "name": "xiaoyanli629",
+     "date": "2026-11-26 10:24",
+     "submission": 1068956,
+     "avg": 0.2958,
+     "subs": [
+      0.31783,
+      0.28876,
+      0.31693,
+      0.25969
+     ],
+     "ours": true
+    },
+    {
+     "name": "ceokrma",
+     "date": "2026-11-05 11:44",
+     "submission": 1034419,
+     "avg": 0.25333,
+     "subs": [
+      0.28278,
+      0.24419,
+      0.27784,
+      0.20852
+     ],
+     "ours": false
+    },
+    {
+     "name": "Mind Lab (zfying)",
+     "date": "2026-09-25 00:31",
+     "submission": 943399,
+     "avg": 0.25129,
+     "subs": [
+      0.27856,
+      0.24302,
+      0.27525,
+      0.20831
+     ],
+     "ours": false
+    },
+    {
+     "name": "Yoshi",
+     "date": "2026-10-04 15:43",
+     "submission": 959785,
+     "avg": 0.24329,
+     "subs": [
+      0.27142,
+      0.23246,
+      0.26664,
+      0.20263
+     ],
+     "ours": false
+    }
+   ]
+  }
+ }
+}

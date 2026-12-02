@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whiten-K · interactive companion</title>
-<meta name="description" content="Interactive companion to the Whiten-K paper: whitened output losses for brain encoding. Rotate the cortex, sweep K, inspect the directions and try the width-limited surrogate.">
+<meta name="description" content="Interactive companion to the Whiten-K paper: whitened output losses for brain encoding. Rotate the cortex, click a parcel, sweep K, drag an error through the loss geometry, inspect the directions, try the width-limited surrogate and see the dated Algonauts 2025 leaderboard snapshots.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
@@ -17,21 +17,43 @@
   <div class="stats">
     <div class="stat"><b>+0.0093 to +0.0106</b><small>held-out correlation gained by SNR-128 over the strongest baseline we ran, on four folds (2.7 to 3.9&nbsp;%); numbers from the paper's Table 1 comparison</small></div>
     <div class="stat"><b>4 folds · 4 subjects · 1000 parcels</b><small>per-parcel correlations behind the maps below are those of the fixed-setting runs of Figure 2</small></div>
+    <a class="stat link" href="#board"><b>1st · 2nd</b><small>Algonauts 2025 post-challenge benchmarks, in-distribution and out-of-distribution (snapshot of 2026-12-02; boards keep changing). Dated screenshots below</small></a>
     <div class="stat"><b>Weaker elsewhere</b><small>on CNeuroMod-THINGS and pseudo-bulk Perturb-seq the evidence is much smaller; the K-sweep panel shows all three</small></div>
   </div>
 </div></header>
 <nav class="toc"><div class="wrap">
-  <a href="#brain">Cortex</a><a href="#ksweep">Sweep K</a><a href="#directions">Directions</a><a href="#theory">Surrogate</a><a href="#timeseries">Predictions</a><a href="#about">About</a>
+  <a href="#board">Standing</a><a href="#brain">Cortex</a><a href="#ksweep">Sweep K</a><a href="#directions">Directions</a><a href="#geometry">Geometry</a><a href="#theory">Surrogate</a><a href="#timeseries">Predictions</a><a href="#about">About</a>
 </div></nav>
 
 <main>
+<section id="board"><div class="wrap">
+  <h2>Where it stands on Algonauts 2025</h2>
+  <p class="sub">The Algonauts Project 2025 post-challenge benchmarks on Codabench: movie fMRI of four subjects, scored by the mean correlation on hidden test data. The boards are live and keep changing, so what is shown is a <b>dated snapshot</b>: the first five rows as the public pages displayed them, and the screenshots themselves. Re-rank the five by any subject, and open the screenshot.</p>
+  <div class="grid2 boardgrid">
+    <div class="card chartbox">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="seg" id="boardTabs"><button data-v="id" class="on">In-distribution</button><button data-v="ood">Out-of-distribution</button></div>
+        <label class="check">rank by <select id="boardBy" style="width:auto"></select></label></div>
+      <div id="boardbars"></div>
+      <p class="note" id="boardnote"></p>
+    </div>
+    <div class="card pad">
+      <button class="shot" id="boardShot" aria-label="Open the dated screenshot of the leaderboard"><img id="boardImg" alt="Screenshot of the Codabench leaderboard"><span>click to enlarge</span></button>
+      <dl class="kv" id="boardFacts" style="margin-top:12px"></dl>
+      <p class="note" id="boardStatus"></p>
+    </div>
+  </div>
+</div></section>
+
 <section id="brain"><div class="wrap">
   <h2>Where does the gain live?</h2>
-  <p class="sub">Per-parcel held-out correlation (Schaefer-1000 on the inflated fsaverage cortex). Drag to rotate, scroll to zoom, hover for a parcel. Choose what to show and what to subtract.</p>
+  <p class="sub">Per-parcel held-out correlation (Schaefer-1000 on the inflated fsaverage cortex). Drag to rotate, scroll to zoom, hover for a parcel, <b>click a parcel</b> to see how every model does there, <b>click a network bar</b> to isolate that network. Choose what to show and what to subtract.</p>
   <div class="grid2">
-    <div class="card">
-      <div class="viewer tall" id="v1"><div class="loading">loading the cortex…</div><div class="tip" id="tip1" hidden></div></div>
-      <div class="legend"><span id="lg1lo"></span><canvas id="lg1"></canvas><span id="lg1hi"></span><span class="nums" id="stats1"></span></div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="card">
+        <div class="viewer tall" id="v1"><div class="loading">loading the cortex…</div><div class="tip" id="tip1" hidden></div></div>
+        <div class="legend"><span id="lg1lo"></span><canvas id="lg1"></canvas><span id="lg1hi"></span><span class="nums" id="stats1"></span></div>
+      </div>
+      <div class="card chartbox"><div class="note" style="margin:0 0 4px" id="pinTitle">Click a parcel on the cortex</div><div id="pinbars"><p class="note" style="margin:6px 0 0">Every model's held-out correlation in that parcel, for the fold and subject chosen above. The two models A and B are marked.</p></div></div>
     </div>
     <div style="display:grid;gap:16px">
       <div class="card pad controls">
@@ -43,7 +65,7 @@
         <div class="row"><label class="check"><input type="checkbox" id="chkOutline" checked> network outlines</label><label class="check"><input type="checkbox" id="chkApart"> open the brain</label><label class="check"><input type="checkbox" id="chkSpin"> auto-rotate</label></div>
         <div class="row" id="viewBtns"><button class="chip" data-v="left">left</button><button class="chip" data-v="right">right</button><button class="chip" data-v="top">top</button><button class="chip" data-v="front">front</button><button class="chip" data-v="back">back</button><button class="chip" data-v="bottom">bottom</button></div>
       </div>
-      <div class="card chartbox"><div class="note" style="margin:0 0 4px">Mean by functional network</div><div id="netbars"></div></div>
+      <div class="card chartbox"><div class="row" style="justify-content:space-between"><div class="note" style="margin:0 0 4px">Mean by functional network <span style="opacity:.8">(click a bar)</span></div><button class="chip" id="clearSel" hidden>clear selection</button></div><div id="netbars"></div></div>
     </div>
   </div>
   <div class="card chartbox" style="margin-top:16px">
@@ -80,6 +102,22 @@
   </div>
 </div></section>
 
+<section id="geometry"><div class="wrap">
+  <h2>What does whitening change?</h2>
+  <p class="sub">Two output directions, the first with <i>r</i> times the variance of the second. The dots are typical prediction errors (each direction's error is the same fraction of its own spread). Drag the large dot: the grey circle is every error that costs the same under MSE, the blue ellipse every error that costs the same under the whitened loss, and the arrows show which way each loss pushes the prediction.</p>
+  <div class="grid2">
+    <div class="card"><div class="geo" id="geo"></div></div>
+    <div style="display:grid;gap:16px">
+      <div class="card pad controls">
+        <label><span class="lv"><span>Variance ratio r = λ₁ / λ₂</span><b id="rVal">9</b></span><input type="range" id="geoR" min="0" max="100" value="48"></label>
+        <div class="row"><label class="check"><input type="checkbox" id="geoCloud" checked> typical errors</label><label class="check"><input type="checkbox" id="geoArrows" checked> descent directions</label><button class="chip" id="geoReset">reset the dot</button></div>
+        <dl class="kv" id="geoOut"></dl>
+      </div>
+      <div class="card chartbox"><div class="note" style="margin:0 0 4px">Who gets the loss? (typical errors)</div><div id="geoShare"></div><p class="note" id="geoNote"></p></div>
+    </div>
+  </div>
+</div></section>
+
 <section id="theory"><div class="wrap">
   <h2>The width-limited surrogate</h2>
   <p class="sub">In a linear model with aligned modes and limited width d, MSE keeps the d directions with the largest <i>predictable variance</i> ρ²λ, while equal-weight PW-K keeps the d most <i>predictable</i> directions (largest ρ²) among the first K. This toy lets you move the pieces. It is the paper's surrogate, not a trained network: it does not predict the size or sign of a gain on a new dataset.</p>
@@ -111,12 +149,14 @@
   <div class="card pad" style="max-width:860px">
     <p style="margin-top:0">The page reads the result files of the paper's figures (<code>docs/data</code>) and nothing else. Maps and the forest plot use the fixed-setting runs of Figure 2 (12 epochs); the headline gain quoted at the top is from the separate comparison with the strongest baseline (plain MSE, 9 epochs) in Table 1.</p>
     <p>Code, result files, the pre-specified decision rules and the scripts that rebuild every table and figure are in the repository. The comparison with tuned baselines is the point: on THINGS and Perturb-seq a comparison with plain MSE alone would have given a more favourable picture than the one with equal tuning.</p>
+    <p>The leaderboard section reads <code>docs/evidence/leaderboards_2026-12-02.json</code> and shows the two screenshots next to it. They record what the public Codabench pages displayed at the time stated; the scores of a later or earlier day are not claimed.</p>
     <p style="margin-bottom:0">Rendering: three.js (MIT), vendored in <code>docs/vendor</code>. No tracking, no external requests.</p>
   </div>
 </div></section>
 </main>
 <footer><div class="wrap">Whiten-K · interactive companion · manuscript in preparation</div></footer>
 <div class="tt" id="tt"></div>
+<div id="lb" hidden role="dialog" aria-label="Screenshot"><img id="lbImg" alt=""><button id="lbClose" aria-label="Close">×</button><a id="lbLink" target="_blank" rel="noopener">open the image in a new tab</a></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

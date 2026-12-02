@@ -33,9 +33,10 @@ export async function loadMesh(base) {
 }
 
 export class BrainView {
-  constructor(el, hemis, { onHover = null, autoRotate = false } = {}) {
-    this.el = el; this.hemis = hemis; this.onHover = onHover;
+  constructor(el, hemis, { onHover = null, onPick = null, autoRotate = false } = {}) {
+    this.el = el; this.hemis = hemis; this.onHover = onHover; this.onPick = onPick;
     this.vals = new Float32Array(1000); this.cm = colormap(GAIN); this.vmin = -1; this.vmax = 1; this.outline = true;
+    this.netOf = null; this.netFilter = null; this.sel = -1;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     el.prepend(this.renderer.domElement);
@@ -69,6 +70,13 @@ export class BrainView {
     this.ray = new THREE.Raycaster(); this.mouse = new THREE.Vector2();
     this.renderer.domElement.addEventListener('pointermove', (e) => this.pick(e));
     this.renderer.domElement.addEventListener('pointerleave', () => this.onHover && this.onHover(null));
+    let down = null;                                         // a click is a press and release that did not drag
+    this.renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    this.renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!down || !this.onPick) return;
+      const moved = Math.abs(e.clientX - down[0]) + Math.abs(e.clientY - down[1]); down = null;
+      if (moved < 6) this.onPick(this.parcelAt(e));
+    });
     this.visible = true;
     new IntersectionObserver((en) => { this.visible = en[0].isIntersecting; }).observe(el);
     new ResizeObserver(() => this.resize()).observe(el);
@@ -82,6 +90,9 @@ export class BrainView {
   }
   setValues(vals, cm, vmin, vmax) { this.vals = vals; this.cm = cm; this.vmin = vmin; this.vmax = vmax; this.recolor(); }
   setOutline(on) { this.outline = on; this.recolor(); }
+  setNets(netOf) { this.netOf = netOf; }                    // network index of each parcel
+  setNetFilter(n) { this.netFilter = n; this.recolor(); }   // null shows every network; a number dims all others
+  setSelected(p) { this.sel = p; this.recolor(); }
   recolor() {
     const span = this.vmax - this.vmin || 1;
     this.hemis.forEach((h, i) => {
@@ -90,10 +101,12 @@ export class BrainView {
         const p = h.parcel[v], s = h.sulc[v] / 255;
         let r, g, b;
         if (p >= 1000) { const k = 0.74 - 0.12 * s; r = g = b = k; }
+        else if (this.netFilter !== null && this.netOf && this.netOf[p] !== this.netFilter) { const k = 0.84 - 0.14 * s; r = g = b = k; }
         else {
           const c = this.cm((this.vals[p] - this.vmin) / span), k = 1 - 0.2 * s;
           const o = this.outline ? 1 - 0.46 * (h.edge[v] / 255) : 1;
           r = c[0] * k * o; g = c[1] * k * o; b = c[2] * k * o;
+          if (p === this.sel) { const m = 0.82; r = r * (1 - m) + 0.07 * m; g = g * (1 - m) + 0.88 * m; b = b * (1 - m) + 0.62 * m; }
         }
         a[3 * v] = r; a[3 * v + 1] = g; a[3 * v + 2] = b;
       }
@@ -107,15 +120,19 @@ export class BrainView {
     this.controls.target.set(0, 0, 0); this.controls.update();
   }
   setAutoRotate(on) { this.controls.autoRotate = on; }
-  pick(e) {
-    if (!this.onHover) return;
+  parcelAt(e) {                                              // parcel under the pointer, or null
     const r = this.renderer.domElement.getBoundingClientRect();
     this.mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(this.mouse, this.camera);
     const hit = this.ray.intersectObjects(this.meshes, false)[0];
-    if (!hit) { this.onHover(null); return; }
-    const h = this.hemis[hit.object.userData.hemi], p = h.parcel[hit.face.a];
-    this.onHover(p >= 1000 ? null : p, e, hit.object.userData.hemi);
+    if (!hit) return null;
+    const p = this.hemis[hit.object.userData.hemi].parcel[hit.face.a];
+    return p >= 1000 ? null : p;
+  }
+  pick(e) {
+    if (!this.onHover) return;
+    const p = this.parcelAt(e);
+    this.onHover(p, e);
   }
   resize() {
     const w = this.el.clientWidth, h = this.el.clientHeight || 380;

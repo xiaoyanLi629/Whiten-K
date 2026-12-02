@@ -16,10 +16,12 @@
   <img alt="python" src="https://img.shields.io/badge/python-3.9%2B-2c6fbb">
   <img alt="status" src="https://img.shields.io/badge/manuscript-in%20preparation-e4572e">
   <img alt="data" src="https://img.shields.io/badge/data-public%20benchmarks-1f7a4d">
+  <a href="#where-it-stands-on-algonauts-2025"><img alt="Algonauts 2025 leaderboards, snapshot 2026-12-02: first in-distribution, second out-of-distribution" src="https://img.shields.io/badge/Algonauts%202025%20%C2%B7%20snapshot%202026--12--02-1st%20in--distribution%20%C2%B7%202nd%20OOD-e4572e"></a>
 </p>
 
 <p align="center">
   <a href="https://xiaoyanli629.github.io/Whiten-K/"><b>Interactive companion</b></a>
+  &nbsp;·&nbsp; <a href="#where-it-stands-on-algonauts-2025">Leaderboards</a>
   &nbsp;·&nbsp; <a href="#the-idea">The idea</a>
   &nbsp;·&nbsp; <a href="#turn-the-cortex-on-github">3D</a>
   &nbsp;·&nbsp; <a href="#what-we-find">Results</a>
@@ -31,6 +33,27 @@
 Encoding models for fMRI and other high-dimensional responses are usually trained to minimise a mean squared error averaged over outputs, and are then judged by the correlation of every output with held-out data. This repository studies a loss that treats **a small number of whitened output directions equally** — either the leading principal components scaled to unit variance (**PW-*K***) or the directions in which the part of the response that *other subjects* can predict stands out most against the remainder (**SNR-*K***) — and refits the readout in closed form afterwards. It holds the code of the experiments and analyses, the result files behind the numbers, the dated log of the rules that were written down before the comparisons were run, and an interactive viewer. The full Algonauts 2025 training pipeline (the fine-tuned stage-1 features and the temporal trunk) is **not** included yet; it follows with the camera-ready version of the manuscript.
 
 > **How to read the results.** The gain is clear on movie fMRI and much weaker on the two smaller benchmarks. Comparing a new output loss with plain MSE alone would have given a more favourable picture on those two than the comparison with equal tuning does, and the repository is organised around the second kind of comparison.
+
+## Where it stands on Algonauts 2025
+
+The Algonauts Project 2025 post-challenge benchmarks on Codabench stay open indefinitely, so their rankings change. What follows is a **dated snapshot** of the public pages, taken on 2026-12-02 at 09:17 (GMT+8, Codabench server time); the screenshots are the evidence.
+
+| Board | Entry of this project (account `xiaoyanli629`) | Rank in the snapshot | Next entries |
+|---|---|---|---|
+| [In-distribution (Friends season 7)](https://www.codabench.org/competitions/9482/) | average accuracy **0.35627**, submitted 2026-11-20 | **1st** | second 0.34471 |
+| [Out-of-distribution (OOD movies)](https://www.codabench.org/competitions/9483/) | average accuracy **0.2958**, submitted 2026-11-26 | **2nd** | first 0.30126, submitted 2026-12-01; third 0.25333 |
+
+On the out-of-distribution board the entry was first when it was submitted on 2026-11-26, according to the authors' notes of that day (no screenshot was kept); another entry was submitted on 2026-12-01.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/evidence/leaderboard_id_2026-12-02.jpg"><img src="docs/evidence/leaderboard_id_2026-12-02.jpg" alt="Screenshot of the in-distribution leaderboard taken on 2026-12-02: xiaoyanli629 first with 0.35627"></a></td>
+    <td width="50%"><a href="docs/evidence/leaderboard_ood_2026-12-02.jpg"><img src="docs/evidence/leaderboard_ood_2026-12-02.jpg" alt="Screenshot of the out-of-distribution leaderboard taken on 2026-12-02: zpf666 first with 0.30126, xiaoyanli629 second with 0.2958"></a></td>
+  </tr>
+  <tr><td align="center"><sub>In-distribution, 2026-12-02 (click for full size)</sub></td><td align="center"><sub>Out-of-distribution, 2026-12-02 (click for full size)</sub></td></tr>
+</table>
+
+The first five rows with their per-subject accuracies are in [`docs/evidence/leaderboards_2026-12-02.json`](docs/evidence/leaderboards_2026-12-02.json), and the [interactive companion](https://xiaoyanli629.github.io/Whiten-K/#board) lets you re-rank them by subject. A leaderboard score is not a controlled test of the loss: the full pipeline behind these entries is not part of this repository yet, and the comparisons that isolate the loss are the ones in the paper and below.
 
 ## The idea
 
@@ -82,14 +105,15 @@ An STL file carries shape only, no colour; the coloured, per-parcel version is i
 The first eight SNR directions (top row) and principal components (bottom row) of subject S1 on fold 5, drawn as patterns over the cortex; the sign of a direction is arbitrary. The [interactive companion](https://xiaoyanli629.github.io/Whiten-K/) lets you:
 
 - rotate the cortex, open it up, and colour it by **accuracy** or by the **difference between any two of 20 models**, per fold and subject, with network outlines and parcel names on hover;
+- **click a parcel** to see how every model does there, and **click a network bar** to isolate that network on the cortex;
 - read the gain by functional network and **against every baseline** with a paired bootstrap interval;
 - sweep *K* on all three benchmarks and see the spectrum of principal components and SNR directions that *K* cuts through;
+- **drag a prediction error** through the geometry of the loss and watch how the whitened loss and MSE push in different directions, with the share of the loss that each output direction gets;
 - move the pieces of the **width-limited surrogate** and watch which directions MSE and PW-*K* keep;
-- compare predictions with the measured response in seven parcels.
+- compare predictions with the measured response in seven parcels;
+- **re-rank the leaderboard snapshots** of the two Algonauts 2025 benchmarks by subject and open the dated screenshots.
 
 [![Preview of the interactive companion](assets/site_preview.jpg)](https://xiaoyanli629.github.io/Whiten-K/)
-
-> The companion page is served by GitHub Pages, which is available for public repositories only; while this repository is private the links above do not open. The page is a static site in `docs/` and runs from your own machine in the meantime.
 
 To open it locally: `python3 -m http.server -d docs 8000` and visit `http://localhost:8000`. The page reads only the files in `docs/data` and loads no external resource.
 
