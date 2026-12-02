@@ -21,6 +21,7 @@
 <p align="center">
   <a href="https://xiaoyanli629.github.io/Whiten-K/"><b>Interactive companion</b></a>
   &nbsp;·&nbsp; <a href="#the-idea">The idea</a>
+  &nbsp;·&nbsp; <a href="#turn-the-cortex-on-github">3D</a>
   &nbsp;·&nbsp; <a href="#what-we-find">Results</a>
   &nbsp;·&nbsp; <a href="#use-it">Use it</a>
   &nbsp;·&nbsp; <a href="#reproduce">Reproduce</a>
@@ -63,6 +64,17 @@ After training, the trunk is frozen and the readout is refitted by ridge regress
 
 <sub>Gain over plain MSE in percent of its score. Movie fMRI: one point per fold with its 95 % interval and the mean of the four folds. THINGS and Perturb-seq: one faint line per unit and the pooled gain. Interactive version with the intervals: [Sweep K](https://xiaoyanli629.github.io/Whiten-K/#ksweep).</sub>
 
+## Turn the cortex on GitHub
+
+GitHub opens `.stl` files in its own interactive 3D viewer, so the cortex can be turned right here, without leaving the repository (drag to rotate, scroll to zoom, switch between *Solid*, *X-ray* and *Wireframe*):
+
+<p align="center"><a href="assets/3d/cortex_gain_relief.stl"><img src="assets/3d_preview.jpg" width="860" alt="Two views of the inflated cortex in which every parcel is raised in proportion to the gain of SNR-128 over MSE; the occipital pole stands out"></a></p>
+
+- [`cortex_gain_relief.stl`](assets/3d/cortex_gain_relief.stl): the inflated cortex (fsaverage, both hemispheres) in which every Schaefer parcel is **raised in proportion to the mean gain** of SNR-128 over MSE (height = 500 mm × gain, clipped at ±12 mm; deliberately exaggerated). The visual cortex stands out.
+- [`cortex_inflated.stl`](assets/3d/cortex_inflated.stl): the same surface without relief, for reference.
+
+An STL file carries shape only, no colour; the coloured, per-parcel version is in the interactive companion below.
+
 ## Look at the cortex
 
 <p align="center"><a href="https://xiaoyanli629.github.io/Whiten-K/"><img src="assets/directions.webp" width="640" alt="Animated: the first eight SNR directions and principal components on the cortex, one after the other"></a></p>
@@ -76,6 +88,8 @@ The first eight SNR directions (top row) and principal components (bottom row) o
 - compare predictions with the measured response in seven parcels.
 
 [![Preview of the interactive companion](assets/site_preview.jpg)](https://xiaoyanli629.github.io/Whiten-K/)
+
+> The companion page is served by GitHub Pages, which is available for public repositories only; while this repository is private the links above do not open. The page is a static site in `docs/` and runs from your own machine in the meantime.
 
 To open it locally: `python3 -m http.server -d docs 8000` and visit `http://localhost:8000`. The page reads only the files in `docs/data` and loads no external resource.
 
