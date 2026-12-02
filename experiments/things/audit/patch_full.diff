@@ -1,0 +1,201 @@
+--- orig/things_train.py	2026-11-29 22:40:02
++++ patched/things_train.py	2026-11-29 23:34:39
+@@ -13,15 +13,16 @@
+            [--arms mse,pw128,snr128] [--seeds 0,1,2] [--eval-epochs 2,4,6,8,10,15,20,30,40,60,80,100] [--device cuda]
+ """
+ import argparse
++import hashlib
+ import json
+ import os
+ import re
+ import time
+ 
+ import numpy as np
+-import torch
++from scipy.linalg import eigh   # must be imported BEFORE torch: with OMP_NUM_THREADS>1 and a conda scipy, importing torch first
++import torch                    # makes the first eigh() die with "OMP: Error #179 pthread_mutex_init failed" (segfault, exit 139)
+ import torch.nn as nn
+-from scipy.linalg import eigh
+ 
+ SUBS = ['01', '02', '03', '06']
+ LAMS_X = [1e1, 1e2, 1e3, 1e4, 1e5, 1e6]      # cross-subject ridge (dual form, standardised inputs)
+@@ -98,12 +99,24 @@
+     return out
+ 
+ 
+-def arm_metric(arm, B):
+-    """returns (V [1000,K] tensor-ready numpy or None, w [K] numpy or None)"""
++def parse_arm(arm):
++    """validate an arm name before any heavy work; numpy slicing would otherwise silently truncate snr512 to 256 directions"""
+     if arm == 'mse':
+-        return None, None
++        return 'mse', 0, 0
+     m = re.match(r'^(pw|snr|snrw)(\d+)(?:p(\d+))?$', arm)
++    if m is None:
++        raise ValueError('bad arm name %r' % arm)
+     fam, K, Pn = m.group(1), int(m.group(2)), int(m.group(3) or 256)
++    if (fam == 'pw' and K > 1000) or (fam == 'snr' and K > Pn) or (fam == 'snrw' and m.group(3)):
++        raise ValueError('arm %s asks for more directions than exist or has a malformed P' % arm)
++    return fam, K, Pn
++
++
++def arm_metric(arm, B):
++    """returns (V [1000,K] tensor-ready numpy or None, w [K] numpy or None)"""
++    fam, K, Pn = parse_arm(arm)
++    if fam == 'mse':
++        return None, None
+     if fam == 'pw':
+         return B['pca_U'][:, :K] / np.sqrt(B['pca_ev'][:K]), None
+     if fam == 'snr':
+@@ -145,11 +158,11 @@
+     return outs
+ 
+ 
+-def train_run(Xtr, Ytr, V, w, seed, epochs, eval_epochs, Xev=None, Yev=None, dev='cpu'):
++def train_run(Xtr, Ytr, V, w, seed, epochs, eval_epochs, Xev=None, Yev=None, dev='cpu', lr=1e-3):
+     """returns (net, curve) where curve[e_idx, lam_idx] = inner-validation mean r at the epochs in eval_epochs (if Xev given)"""
+     torch.manual_seed(seed)
+     net = Net(Xtr.shape[1]).to(dev)
+-    opt = torch.optim.AdamW(net.parameters(), lr=1e-3, weight_decay=0.05)
++    opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=0.05)
+     n = Xtr.shape[0]
+     Vt = None if V is None else torch.tensor(V, dtype=torch.float32, device=dev)
+     wt = None if w is None else torch.tensor(w, dtype=torch.float32, device=dev)
+@@ -177,6 +190,9 @@
+ 
+ 
+ # ---------------------------------------------------------------- main
++ARMS17 = 'mse,pw8,pw16,pw32,pw64,pw128,pw256,snr8,snr16,snr32,snr64,snr128,snrw256,snr16p128,snr32p128,snr16p512,snr32p512'
++
++
+ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument('--parc', required=True)
+@@ -185,32 +201,60 @@
+     ap.add_argument('--subject', required=True)
+     ap.add_argument('--fold', type=int, required=True)
+     ap.add_argument('--out', required=True)
+-    ap.add_argument('--arms', default='mse,pw16,pw32,pw64,pw128,pw256,snr16,snr32,snr64,snr128,snrw256')
++    ap.add_argument('--arms', default=ARMS17)
+     ap.add_argument('--seeds', default='0,1,2')
+     ap.add_argument('--eval-epochs', default='2,4,6,8,10,15,20,30,40,60,80,100')
++    ap.add_argument('--lr', type=float, default=1e-3)
++    ap.add_argument('--inner-only', action='store_true',
++                    help='learning-rate selection (amendment 5): inner phase only; no final model, the outer test fold is never scored, nothing is written')
+     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
+     a = ap.parse_args()
+     dev = a.device
++    env = 'device=%s torch=%s numpy=%s cuda_available=%s' % (dev, torch.__version__, np.__version__, torch.cuda.is_available())
++    log(env)                                   # a silent fall-back to CPU on a GPU box would otherwise go unnoticed
+     arms, seeds = a.arms.split(','), [int(x) for x in a.seeds.split(',')]
+-    ev_ep = [int(x) for x in a.eval_epochs.split(',')]
++    for m in arms:
++        parse_arm(m)
++    ev_ep = sorted(set(int(x) for x in a.eval_epochs.split(',')))     # curve rows come out in ascending epoch order
+     os.makedirs(a.out, exist_ok=True)
++    tgt, f = a.subject, a.fold
++    # everything that defines the content of an output file; an existing file is reused only if this string matches
++    cfg = json.dumps(dict(lr=a.lr, seeds=seeds, eval_epochs=ev_ep, hid=HID, source=a.source,
++                          feat_sha=hashlib.sha256(open(a.feat, 'rb').read()).hexdigest()[:16]), sort_keys=True)
++
++    def outpath(arm):
++        return '%s/%s_sub-%s_f%d_%s.npz' % (a.out, a.source, tgt, f, arm)
++
++    def is_done(arm):
++        if not os.path.exists(outpath(arm)):
++            return False
++        try:
++            return np.load(outpath(arm))['cfg'].item() == cfg
++        except Exception:                      # torn, truncated or old-format file: recompute
++            return False
++    todo = arms if a.inner_only else [m for m in arms if not is_done(m)]
++    if not todo:
++        log('ALL_OUTPUTS_PRESENT %s sub-%s f%d: nothing to do' % (a.source, tgt, f))
++        return
+     common, Yall, concepts, fold = load_parc(a.parc)
+     fz = np.load(a.feat)
+     fx = {n: i for i, n in enumerate(fz['names'].tolist())}
+     Xf = fz['X'][[fx[n] for n in common]].astype(np.float64)
+-    tgt, f = a.subject, a.fold
++    assert np.isfinite(Xf).all(), 'non-finite values in the feature file'
+     te = fold == f
+     iv = fold == (f + 1) % 5
+     full_tr = ~te
+     in_tr = ~te & ~iv
+     others = [s for s in SUBS if s != tgt]
+-    Pset = sorted(set([256] + [int(m.group(3)) for m in (re.match(r'^(pw|snr|snrw)(\d+)(?:p(\d+))?$', x) for x in arms) if m and m.group(3)]
+-                      + [int(re.match(r'^snrw(\d+)$', x).group(1)) for x in arms if x.startswith('snrw')]))
++    Pset = sorted(set([256] + [int(m.group(3)) for m in (re.match(r'^(pw|snr|snrw)(\d+)(?:p(\d+))?$', x) for x in todo) if m and m.group(3)]
++                      + [int(re.match(r'^snrw(\d+)$', x).group(1)) for x in todo if x.startswith('snrw')]))
+ 
+     def prep(train_mask):
+         """standardise features and targets with the statistics of train_mask; build bases from train_mask only"""
+         def z(A):
+-            return (A - A[train_mask].mean(0)) / (A[train_mask].std(0) + 1e-8)
++            sd = A[train_mask].std(0)
++            # a column that is (nearly) constant in the training images is left unscaled instead of being multiplied by 1e8
++            return (A - A[train_mask].mean(0)) / np.where(sd > 1e-6 * np.median(sd), sd + 1e-8, 1.0)
+         Yt = z(Yall[tgt])
+         Xo = np.concatenate([z(Yall[o]) for o in others], axis=1)
+         X = z(Xf)
+@@ -219,24 +263,28 @@
+ 
+     t0 = time.time()
+     X1, Y1, B1 = prep(in_tr)       # inner phase: nothing from the inner-validation or test folds enters
+-    X2, Y2, B2 = prep(full_tr)     # final phase: nothing from the test fold enters
+-    log('%s sub-%s f%d: bases built (%.0fs); cross-subject ridge lambda %g / %g; snr mu P256 [1,10,50,128] = %s' % (
+-        a.source, tgt, f, time.time() - t0, B1['xlam'], B2['xlam'], np.round(B2['snr_mu_P256'][[0, 9, 49, 127]], 3).tolist()))
++    if not a.inner_only:
++        X2, Y2, B2 = prep(full_tr)     # final phase: nothing from the test fold enters
++    log('%s sub-%s f%d: bases built (%.0fs); cross-subject ridge lambda %g / %s; snr mu P256 [1,10,50,128] = %s' % (
++        a.source, tgt, f, time.time() - t0, B1['xlam'], 'n/a' if a.inner_only else '%g' % B2['xlam'],
++        np.round((B1 if a.inner_only else B2)['snr_mu_P256'][[0, 9, 49, 127]], 3).tolist()))
+     T = lambda A: torch.tensor(A, dtype=torch.float32, device=dev)
+-    for arm in arms:
+-        outp = '%s/%s_sub-%s_f%d_%s.npz' % (a.out, a.source, tgt, f, arm)
+-        if os.path.exists(outp):
+-            continue
++    for arm in todo:
+         V1, w1 = arm_metric(arm, B1)
+-        V2, w2 = arm_metric(arm, B2)
++        if not a.inner_only:
++            V2, w2 = arm_metric(arm, B2)
+         preds, rs, eps, lams, inners = [], [], [], [], []
+         for sd in seeds:
+             # inner phase: choose epochs and readout ridge on the inner validation fold
+-            _, curve = train_run(T(X1[in_tr]), T(Y1[in_tr]), V1, w1, sd, max(ev_ep), set(ev_ep), T(X1[iv]), T(Y1[iv]), dev)
++            _, curve = train_run(T(X1[in_tr]), T(Y1[in_tr]), V1, w1, sd, max(ev_ep), set(ev_ep), T(X1[iv]), T(Y1[iv]), dev, a.lr)
+             ie, il = np.unravel_index(int(np.argmax(curve)), curve.shape)
+             best_ep, best_lam, inner_r = ev_ep[ie], il, float(curve[ie, il])
++            if a.inner_only:
++                log('  %-10s [inner-only lr=%g seed %d] best epoch %d of grid %s, lam-idx %d, inner-val r %.4f; best-lam r by epoch %s' % (
++                    arm, a.lr, sd, best_ep, ev_ep, il, inner_r, np.round(curve.max(1), 4).tolist()))
++                continue
+             # final phase on all training folds
+-            net, _ = train_run(T(X2[full_tr]), T(Y2[full_tr]), V2, w2, sd, best_ep, set(), None, None, dev)
++            net, _ = train_run(T(X2[full_tr]), T(Y2[full_tr]), V2, w2, sd, best_ep, set(), None, None, dev, a.lr)
+             net.eval()
+             with torch.no_grad():
+                 P, = refit(net.hidden(T(X2[full_tr])), T(Y2[full_tr]), [net.hidden(T(X2[te]))])
+@@ -247,13 +295,18 @@
+             eps.append(best_ep)
+             lams.append(best_lam)
+             inners.append(inner_r)
++        if a.inner_only:
++            continue
+         pm = np.mean(preds, 0)
+         r_ens = float(np.mean(colr(pm, Y2[te])))
+-        np.savez_compressed(outp, pred=pm.astype(np.float16), r_seed=np.array(rs), r_ens=r_ens, best_epoch=np.array(eps),
+-                            best_lam=np.array(lams), inner_r=np.array(inners), test_idx=np.where(te)[0])
++        assert np.isfinite(pm).all() and np.isfinite(rs).all() and np.isfinite(inners).all(), 'non-finite result for %s: not written' % arm
++        tmp ='%s.tmp%d.npz' % (outpath(arm)[:-4], os.getpid())      # write-then-rename: a killed process never leaves a half file
++        np.savez_compressed(tmp, pred=pm.astype(np.float16), r_seed=np.array(rs), r_ens=r_ens, best_epoch=np.array(eps),
++                            best_lam=np.array(lams), inner_r=np.array(inners), test_idx=np.where(te)[0], cfg=np.array(cfg), env=np.array(env))
++        os.replace(tmp, outpath(arm))
+         log('  %-10s test r per seed %s  ensemble %.4f | epochs %s lam-idx %s inner-val r %s  (%.0fs)' % (
+             arm, np.round(rs, 4).tolist(), r_ens, eps, lams, np.round(inners, 4).tolist(), time.time() - t0))
+-    log('THINGS_TRAIN_DONE %s sub-%s f%d' % (a.source, tgt, f))
++    log('THINGS_%s_DONE %s sub-%s f%d' % ('INNER_ONLY' if a.inner_only else 'TRAIN', a.source, tgt, f))
+ 
+ 
+ if __name__ == '__main__':

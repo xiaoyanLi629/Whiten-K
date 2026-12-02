@@ -1,0 +1,259 @@
+% fig1_architecture.tex: Figure 1 of the paper.  Structure taken from the training code (train_tribe.Net with the selective state-space block of br_train_m10.py; widths of the feature
+% streams from the stored features).  Thumbnails in thumbs/ are real data (fig1_assets.py): covariances, spectra and patterns of subject S1 on the training runs of fold 5,
+% accuracy maps of the four subjects (SNR-128, mean of four held-out folds), one held-out episode.
+\documentclass[border=1pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.93]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage[helvet]{sfmath}
+\usepackage{graphicx}
+\usepackage{fontawesome5}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,fit,backgrounds}
+\definecolor{ink}{HTML}{1F2328}
+\definecolor{mut}{HTML}{6B7280}
+\definecolor{acc}{HTML}{D7301F}
+\definecolor{frz}{HTML}{E8EEF6}
+\definecolor{frzE}{HTML}{7F97B8}
+\definecolor{trn}{HTML}{FFF1DA}
+\definecolor{trnE}{HTML}{D99A33}
+\definecolor{cls}{HTML}{E2F3E9}
+\definecolor{clsE}{HTML}{3F9A68}
+\definecolor{vid}{HTML}{3F7FC1}
+\definecolor{aud}{HTML}{3FA35C}
+\definecolor{txt}{HTML}{9A62B8}
+\definecolor{pwc}{HTML}{2C6FBB}
+\definecolor{snrc}{HTML}{E4572E}
+\definecolor{msec}{HTML}{5F6B7A}
+\newcommand{\fs}{\fontsize{6.2}{7.3}\selectfont}
+\newcommand{\fss}{\fontsize{5.3}{6.2}\selectfont}
+\newcommand{\fst}{\fontsize{4.8}{5.6}\selectfont}
+\newcommand{\badge}[1]{\tikz[baseline=(b.base)]\node[circle,fill=acc,text=white,inner sep=0.75pt,font=\fontsize{5.6}{6}\selectfont\bfseries] (b) {#1};}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\fs,text=ink,
+  >={Stealth[length=1.5mm,width=1.15mm]},
+  flow/.style={->,line width=0.6pt,draw=ink!85},
+  thin/.style={->,line width=0.45pt,draw=ink!75,>={Stealth[length=1.15mm,width=0.9mm]}},
+  ln/.style={line width=0.45pt,draw=ink!75},
+  box/.style={rounded corners=1.5pt,line width=0.45pt,align=center,inner sep=1.3pt},
+  frozen/.style={box,fill=frz,draw=frzE},
+  trained/.style={box,fill=trn,draw=trnE},
+  closed/.style={box,fill=cls,draw=clsE},
+  data/.style={box,fill=white,draw=ink!45},
+  ours/.style={box,fill=acc!7,draw=acc,line width=0.65pt},
+  inner/.style={box,fill=white,draw=trnE,font=\fss,minimum height=0.31cm},
+  op/.style={circle,draw=ink!85,fill=white,line width=0.45pt,inner sep=0pt,minimum size=0.24cm,font=\fontsize{6}{6}\selectfont},
+  chip/.style={box,fill=white,draw=ink!35,font=\fst,minimum width=0.6cm,minimum height=0.27cm,inner sep=0.8pt},
+  pip/.style={rounded corners=0.6pt,minimum width=0.09cm,minimum height=0.22cm,inner sep=0pt},
+  head/.style={font=\fontsize{7.6}{9}\selectfont\bfseries,anchor=west}]
+\path[use as bounding box] (0,0) rectangle (17.4,11.55);
+% ================================================================================================= backgrounds
+\fill[rounded corners=4pt,fill=black!3] (0,5.92) rectangle (17.4,11.55);
+\fill[rounded corners=4pt,fill=pwc!4] (0,0) rectangle (8.25,5.70);
+\fill[rounded corners=4pt,fill=acc!3] (8.40,0) rectangle (17.4,5.70);
+% ================================================================================================= a: title and key
+\node[head] at (0.12,11.30) {a\hspace{0.55em}Two-stage encoding model for movie fMRI};
+\begin{scope}[shift={(6.62,11.30)}]
+  \node[frozen,minimum width=0.3cm,minimum height=0.2cm] at (0.15,0) {};
+  \node[anchor=west,font=\fss] at (0.34,0) {\textcolor{frzE}{\faSnowflake}\, pretrained, frozen};
+  \node[trained,minimum width=0.3cm,minimum height=0.2cm] at (2.62,0) {};
+  \node[anchor=west,font=\fss] at (2.81,0) {\textcolor{trnE}{\faFire}\, trained by gradient descent};
+  \node[closed,minimum width=0.3cm,minimum height=0.2cm] at (5.92,0) {};
+  \node[anchor=west,font=\fss] at (6.11,0) {closed form};
+  \node[anchor=west,font=\fss] at (7.42,0) {\badge{1}\,\badge{2}\,\badge{3}\, varied in this paper};
+\end{scope}
+% ================================================================================================= a: stimulus
+\node[font=\fss\itshape,text=mut] at (0.85,10.93) {movie stimulus};
+\begin{scope}[shift={(0.22,9.95)}]
+  \foreach \i in {0,1,2}{\begin{scope}[shift={(\i*0.11,-\i*0.09)}]
+    \fill[vid!14,draw=vid!85,line width=0.45pt,rounded corners=1pt] (0,0) rectangle (1.05,0.68);
+    \foreach \h in {0.06,0.22,0.38,0.54,0.70,0.86}{\fill[vid!85] (\h+0.03,0.585) rectangle (\h+0.12,0.64);\fill[vid!85] (\h+0.03,0.04) rectangle (\h+0.12,0.095);}
+  \end{scope}}
+  \fill[vid!85] (0.64,0.03) -- (0.64,0.37) -- (0.93,0.20) -- cycle;
+\end{scope}
+\node[font=\fss] at (0.85,9.56) {video};
+\begin{scope}[shift={(0.20,8.72)}]
+  \draw[aud!90!black,line width=0.65pt] plot[smooth,samples=90,domain=0:1.3,variable=\t] ({\t},{0.21*sin(1750*\t)*sin(138*\t)});
+\end{scope}
+\node[font=\fss] at (0.85,8.32) {audio};
+\begin{scope}[shift={(0.26,7.42)}]
+  \foreach \y/\w in {0.36/1.16,0.24/0.92,0.12/1.08,0.00/0.66}{\fill[txt!80,rounded corners=0.5pt] (0,\y) rectangle (\w,\y+0.06);}
+\end{scope}
+\node[font=\fss] at (0.85,7.20) {transcript};
+\node[font=\fst,text=mut] at (0.85,6.62) {TR = 1.49 s};
+\draw[thin] (1.50,10.20) -- (1.78,10.20);
+\draw[thin] (1.50,8.72) -- (1.78,8.72);
+\draw[thin] (1.50,7.60) -- (1.78,7.60);
+% ================================================================================================= a: feature streams
+\node[font=\fss\itshape,text=mut] at (3.40,10.93) {per-TR feature streams};
+\fill[rounded corners=2pt,fill=trn!55,draw=trnE,line width=0.4pt,dash pattern=on 1.5pt off 1pt] (1.82,9.60) rectangle (5.16,10.78);
+\node[anchor=west,font=\fst] at (1.86,10.63) {\textcolor{trnE}{\faFire}\, \textbf{Stage 1}\, Qwen3-Omni-30B + LoRA ($r$\,=\,16)};
+\fill[rounded corners=2pt,fill=frz!55,draw=frzE,line width=0.4pt] (1.82,6.50) rectangle (5.16,9.48);
+\node[anchor=west,font=\fst] at (1.86,9.33) {\textcolor{frzE}{\faSnowflake}\, \textbf{Frozen encoders}, PCA-reduced};
+\foreach \y/\nm/\dm/\col/\sty in {10.24/{hidden states of video tokens}/2048/vid/trained,9.84/{hidden states of audio tokens}/2048/aud/trained,
+    8.96/{V-JEPA 2 (ViT-L)}/512/vid/frozen,8.55/{CLIP (ViT-L/14)}/512/vid/frozen,8.14/{Whisper large-v3}/256/aud/frozen,7.73/{w2v-BERT 2.0}/256/aud/frozen,
+    7.32/{Llama-3.2-3B}/514/txt/frozen,6.91/{Llama-3.2-3B, long context}/514/txt/frozen}{
+  \node[\sty,minimum width=2.28cm,minimum height=0.31cm,font=\fst] at (3.06,\y) {\nm};
+  \node[pip,fill=\col] at (1.985,\y) {};
+  \node[chip] at (4.60,\y) {\dm};
+  \draw[ln] (4.90,\y) -- (5.36,\y);
+  \node[trained,minimum width=0.27cm,minimum height=0.27cm,inner sep=0pt,font=\fst] at (5.50,\y) {};
+}
+\foreach \y in {10.24,9.84,8.96,8.14,7.73,6.91}{\draw[thin] (5.64,\y) -- (5.98,\y);}
+\foreach \y in {8.55,7.32}{\draw[ln,draw=ink!35,dash pattern=on 1.2pt off 1pt] (5.64,\y) -- (5.98,\y); \node[font=\fontsize{5.4}{5.4}\selectfont\bfseries,text=acc!80!black] at (5.81,\y+0.005) {$\times$};}
+\node[font=\fss\itshape,text=mut] at (5.60,10.93) {projection};
+\node[trained,minimum width=0.27cm,minimum height=3.72cm,inner sep=0pt] (cat) at (6.13,8.575) {};
+\node[rotate=90,font=\fst] at (6.13,8.575) {concatenate $8\times1024$};
+\draw[thin] (6.27,8.575) -- (6.52,8.575);
+\node[trained,minimum width=0.27cm,minimum height=1.55cm,inner sep=0pt] (fuse) at (6.66,8.575) {};
+\node[rotate=90,font=\fst] at (6.66,8.575) {Linear $\to$ 1024};
+\node[op] (pos) at (7.04,8.575) {$+$};
+\draw[thin] (6.80,8.575) -- (pos);
+\node[font=\fst,align=center,text=mut] (pe) at (6.98,7.86) {pos.\\[-1pt]emb.};
+\draw[thin] (7.04,8.10) -- (pos);
+\node[anchor=west,font=\fst,text=mut] at (1.82,6.30) {Streams $z$-scored (audio-visual ones demeaned per clip), delayed by 3 TRs; input noise $\sigma$\,=\,0.5.};
+\node[anchor=west,font=\fst,text=mut] at (1.82,6.07) {\textcolor{trnE}{$\blacksquare$}\ Dropout, Linear($D_m{\to}1024$), GELU.\quad \textcolor{acc!80!black}{$\times$}\ whole streams dropped in training ($p$\,=\,0.6).};
+% ================================================================================================= a: trunk
+\fill[rounded corners=3pt,fill=white,draw=ink!30,line width=0.5pt] (7.32,6.50) rectangle (12.80,10.98);
+\node[anchor=west,font=\fs\bfseries] at (7.42,10.80) {Temporal trunk $h_\theta$};
+\node[anchor=east,font=\fst,text=mut] at (12.70,10.80) {\textcolor{trnE}{\faFire}\, $d$\,=\,1024, window of 60 TRs};
+% ---- selective state-space block
+\fill[rounded corners=2pt,fill=trn!60,draw=trnE,line width=0.45pt] (7.44,6.62) rectangle (10.16,10.60);
+\node[anchor=west,font=\fss\bfseries] at (7.50,10.43) {Selective state-space block};
+\node[circle,fill=white,draw=acc,line width=0.5pt,text=acc,inner sep=0.5pt,font=\fst\bfseries] at (10.12,10.58) {$\times$2};
+\node[inner] (ln0) at (8.55,10.05) {LayerNorm};
+\node[inner] (li1) at (8.55,9.63) {Linear $d\to2d$};
+\node[inner,align=center] (dw) at (8.55,9.11) {depthwise conv, $k$\,=\,5\\[-1.2pt]SiLU};
+\node[inner,fill=trn,align=center] (sf) at (8.06,8.50) {selective\\[-1.2pt]SSM\,$\rightarrow$};
+\node[inner,fill=trn,align=center] (sb) at (9.04,8.50) {selective\\[-1.2pt]SSM\,$\leftarrow$};
+\node[op] (add1) at (8.55,7.97) {$+$};
+\node[op] (mul) at (8.55,7.60) {$\times$};
+\node[inner] (li2) at (8.55,7.22) {Linear $d\to d$, Dropout};
+\node[op] (res1) at (8.55,6.86) {$+$};
+\node[inner] (gs) at (9.84,8.50) {SiLU};
+\draw[flow] (pos) -- (7.20,8.575) -- (7.20,10.05) -- (ln0);
+\fill[ink!85] (7.58,10.05) circle (0.028);
+\draw[thin] (ln0) -- (li1);
+\draw[thin] (li1) -- (dw);
+\draw[thin] (dw.south) -- ++(0,-0.08) -| (sf.north);
+\draw[thin] (dw.south) -- ++(0,-0.08) -| (sb.north);
+\draw[thin] (sf.south) |- (add1.west);
+\draw[thin] (sb.south) |- (add1.east);
+\draw[thin] (add1) -- (mul);
+\draw[thin] (mul) -- (li2);
+\draw[thin] (li2) -- (res1);
+\draw[thin] (li1.east) -| (gs.north);
+\node[font=\fst,text=mut,anchor=south] at (9.84,9.65) {gate};
+\draw[thin] (gs.south) |- (mul.east);
+\draw[thin] (7.58,10.05) |- (res1.west);
+% ---- transformer layer
+\fill[rounded corners=2pt,fill=trn!60,draw=trnE,line width=0.45pt] (10.34,6.62) rectangle (12.68,9.74);
+\node[anchor=west,font=\fss\bfseries,align=left] at (10.39,9.44) {Transformer\\[-0.5pt]layer};
+\node[circle,fill=white,draw=acc,line width=0.5pt,text=acc,inner sep=0.5pt,font=\fst\bfseries] at (12.64,9.72) {$\times$2};
+\node[inner] (ln1) at (11.66,6.86) {LayerNorm};
+\node[inner] (att) at (11.66,7.30) {self-attention, 8 heads};
+\node[op] (res2) at (11.66,7.70) {$+$};
+\node[inner] (ln2) at (11.66,8.20) {LayerNorm};
+\node[inner] (mlp) at (11.66,8.64) {MLP ($4d$), GELU};
+\node[op] (res3) at (11.66,9.04) {$+$};
+\node[inner] (ln3) at (11.66,10.14) {LayerNorm};
+\draw[flow] (res1) -- (ln1);
+\fill[ink!85] (10.54,6.86) circle (0.028);
+\draw[thin] (ln1) -- (att);
+\draw[thin] (att) -- (res2);
+\draw[thin] (10.54,6.86) |- (res2.west);
+\draw[thin] (res2) -- (ln2);
+\fill[ink!85] (11.66,7.93) circle (0.028);
+\draw[thin] (11.66,7.93) -- (10.54,7.93) |- (res3.west);
+\draw[thin] (ln2) -- (mlp);
+\draw[thin] (mlp) -- (res3);
+\draw[flow] (res3) -- (ln3);
+% ================================================================================================= a: read-outs
+\node[font=\fss\itshape,text=mut] at (13.98,10.93) {read-outs\ \badge{3}};
+\node[font=\fss\itshape,text=mut] at (15.98,10.93) {accuracy per parcel, held-out};
+\draw[flow] (ln3.east) -- (13.12,10.14);
+\node[font=\fs,anchor=south] at (12.97,10.16) {$h_t$};
+\draw[ln] (13.12,10.14) -- (13.12,7.95);
+\foreach \s/\y in {1/10.14,2/9.41,3/8.68,5/7.95}{
+  \node[closed,minimum width=1.2cm,minimum height=0.56cm,font=\fss,align=center,inner sep=1pt] (W\s) at (13.98,\y) {$W_{\mathrm{S\s}}$\\[0.2pt]{\fst $1024\to1000$}};
+  \draw[thin] (13.12,\y) -- (W\s.west);
+  \draw[thin] (W\s.east) -- (14.86,\y);
+  \node[inner sep=0pt] at (15.42,\y) {\includegraphics[width=0.95cm]{thumbs/acc_S\s_lateral.png}};
+  \node[inner sep=0pt] at (16.50,\y) {\includegraphics[width=0.95cm]{thumbs/acc_S\s_medial.png}};
+}
+\node[inner sep=0pt] at (15.96,7.44) {\includegraphics[width=1.5cm,height=0.07cm]{thumbs/cbar_acc.png}};
+\node[font=\fst,anchor=east] at (15.16,7.44) {Pearson $r$\ \ \ 0};
+\node[font=\fst,anchor=west] at (16.75,7.44) {0.7};
+\node[inner sep=0pt,anchor=south west] at (13.10,6.00) {\includegraphics[width=2.34cm]{thumbs/ts.pdf}};
+\node[anchor=west,font=\fst,align=left,text=mut] at (15.55,6.62) {S1, one visual parcel,\\[0.2pt]held-out episode\\[0.5pt]\textcolor{mut}{\rule[1.3pt]{0.24cm}{0.7pt}}\,measured\\[0.2pt]\textcolor{snrc}{\rule[1.3pt]{0.24cm}{0.7pt}}\,predicted};
+% ================================================================================================= b: output directions
+\node[head] at (0.12,5.44) {b\hspace{0.55em}\badge{1}\hspace{0.35em}Whitened output directions, from training runs only};
+\node[data,minimum width=1.75cm,minimum height=0.60cm,font=\fss,align=center] (ys) at (1.10,4.70) {$y_s$\ \ own response\\[0.3pt]{\fst $T\times1000$ parcels}};
+\node[data,minimum width=1.85cm,minimum height=0.60cm,font=\fss,align=center] (yo) at (3.28,4.70) {$y_{-s}$\ \ other subjects\\[0.3pt]{\fst same stimulus}};
+\node[ours,minimum width=1.72cm,minimum height=0.60cm,font=\fss,align=center] (yt) at (5.36,4.70) {$\tilde y_s$\ \ shared part\\[0.3pt]{\fst cross-fitted ridge on $y_{-s}$}};
+\node[data,minimum width=1.50cm,minimum height=0.60cm,font=\fss,align=center] (rs) at (7.30,4.70) {$r_s=y_s-\tilde y_s$\\[0.3pt]{\fst remainder}};
+\draw[thin] (yo) -- (yt);
+\draw[thin] (yt) -- (rs);
+\node[inner sep=0pt] (cy) at (1.10,3.50) {\includegraphics[width=1.36cm]{thumbs/cov_y.png}};
+\node[inner sep=0pt] (cs) at (5.36,3.50) {\includegraphics[width=1.36cm]{thumbs/cov_s.png}};
+\node[inner sep=0pt] (cr) at (7.30,3.50) {\includegraphics[width=1.36cm]{thumbs/cov_r.png}};
+\draw[thin] (ys) -- (cy);
+\draw[thin] (yt) -- (cs);
+\draw[thin] (rs) -- (cr);
+\node[font=\fss,anchor=north] at (1.10,2.80) {$\Sigma=\operatorname{cov}(y_s)$};
+\node[font=\fss,anchor=north] at (5.36,2.80) {$C_s=\operatorname{cov}(\tilde y_s)$};
+\node[font=\fss,anchor=north] at (7.30,2.80) {$C_r=\operatorname{cov}(r_s)$};
+\node[inner sep=0pt] at (3.28,3.72) {\includegraphics[width=2.0cm]{thumbs/atlas_pair.png}};
+\node[font=\fst,text=mut,align=center] at (3.28,3.05) {1000 parcels in 7 networks\\(colour strips of the matrices)};
+\node[font=\fst,text=mut,align=center] at (3.28,2.62) {$\operatorname{tr}C_s/\operatorname{tr}\Sigma=14.6\%$ for S1};
+\node[box,fill=pwc!10,draw=pwc,line width=0.6pt,minimum width=3.05cm,minimum height=0.48cm,font=\fss] (pwb) at (1.70,2.02) {\textbf{\textcolor{pwc}{PW-$K$}}\ \ $\Sigma v_k=\lambda_kv_k$,\ \ $u_k=v_k/\sqrt{\lambda_k}$};
+\node[box,fill=snrc!10,draw=snrc,line width=0.6pt,minimum width=3.72cm,minimum height=0.48cm,font=\fss] (snb) at (6.28,2.02) {\textbf{\textcolor{snrc}{SNR-$K$}}\ \ $C_su_k=\mu_kC_ru_k$,\ \ $u_k^{\top}C_ru_k=1$};
+\draw[thin] (1.10,2.50) -- (1.10,2.27);
+\draw[thin] (5.36,2.50) -- (5.36,2.27);
+\draw[thin] (7.30,2.50) -- (7.30,2.27);
+\node[inner sep=0pt,anchor=south west] at (0.16,0.14) {\includegraphics[width=2.2cm]{thumbs/spec_pca.pdf}};
+\node[inner sep=0pt] at (3.12,0.95) {\includegraphics[width=1.12cm]{thumbs/pca1.png}};
+\node[font=\fst] at (3.12,0.36) {pattern of $u_1$};
+\node[inner sep=0pt,anchor=south west] at (3.98,0.14) {\includegraphics[width=2.22cm]{thumbs/spec_snr.pdf}};
+\node[inner sep=0pt] at (6.86,0.92) {\includegraphics[width=1.0cm]{thumbs/snr1.png}};
+\node[inner sep=0pt] at (7.78,0.92) {\includegraphics[width=1.0cm]{thumbs/snr2.png}};
+\node[font=\fst] at (6.86,0.36) {$u_1$};
+\node[font=\fst] at (7.78,0.36) {$u_2$};
+\draw[thin,draw=pwc] (1.30,1.78) -- (1.30,1.66);
+\draw[thin,draw=pwc] (3.12,1.78) -- (3.12,1.40);
+\draw[thin,draw=snrc] (5.10,1.78) -- (5.10,1.66);
+\draw[thin,draw=snrc] (7.30,1.78) -- (7.30,1.40);
+% ================================================================================================= c: loss and refit
+\node[head] at (8.52,5.44) {c\hspace{0.55em}\badge{2}\hspace{0.35em}Equal-weight loss on $K$ directions};
+\node[data,minimum width=1.46cm,minimum height=0.70cm,font=\fss,align=center] (err) at (9.38,4.30) {$e=y_s-\hat y_s$\\[0.8pt]{\fst error, 1000 parcels}};
+\node[ours,minimum width=1.40cm,minimum height=0.70cm,font=\fss,align=center] (prj) at (11.22,4.30) {$z=U_K^{\top}e$\\[0.8pt]{\fst $K$ coordinates}};
+\draw[flow] (err) -- (prj);
+\node[inner sep=0pt] (wts) at (13.72,4.22) {\includegraphics[width=3.18cm]{thumbs/weights.pdf}};
+\draw[flow] (prj.east) -- (12.10,4.30);
+\node[ours,minimum width=1.66cm,minimum height=0.70cm,font=\fss] (L) at (16.42,4.30) {$\mathcal L=\dfrac1K\displaystyle\sum_{k\le K}z_k^2$};
+\draw[flow] (15.34,4.30) -- (L);
+\draw[->,line width=0.85pt,draw=acc,dash pattern=on 2.4pt off 1.5pt,rounded corners=3pt] (L.north) -- (16.42,5.81) -- (12.20,5.81) -- (12.20,6.50);
+\node[font=\fss,text=acc,fill=white,inner sep=1.2pt,rounded corners=1pt] at (14.42,5.81) {gradient reaches the trunk only through these $K$ directions};
+\node[anchor=north west,inner sep=0pt] at (8.58,3.24) {%
+\renewcommand{\arraystretch}{1.17}\setlength{\tabcolsep}{3.2pt}\fss
+\begin{tabular}{@{}lll@{}}
+\hline
+loss & directions $U_K$ & weighted equally\\
+\hline
+\textcolor{msec}{\textbf{MSE}} & identity, all 1000 parcels & every parcel\\
+\textcolor{pwc}{\textbf{PW-$K$}} & $v_k/\sqrt{\lambda_k}$, top $K$ by variance & $K$ whitened principal components\\
+\textcolor{snrc}{\textbf{SNR-$K$}} & top $K$ by $\mu_k$, remainder-whitened & $K$ signal-to-noise directions\\
+\hline
+\end{tabular}};
+\node[anchor=north west,font=\fst,text=mut,align=left] at (14.72,3.20) {arms share trunk, data,\\folds and seeds; on\\the movie data PW-$K$\\trains a $K$-wide head};
+\draw[line width=0.4pt,draw=ink!20] (8.58,1.92) -- (17.22,1.92);
+\node[head] at (8.52,1.68) {\badge{3}\hspace{0.35em}Closed-form refit of the read-out on all parcels};
+\node[frozen,minimum width=1.95cm,minimum height=0.80cm,font=\fss,align=center] (fz) at (9.62,0.86) {\textcolor{frzE}{\faSnowflake}\ trunk frozen\\[1pt]$H=h_\theta(X)$,\ \ $N\times1024$};
+\node[closed,minimum width=4.05cm,minimum height=0.80cm,font=\fss,align=center] (rdg) at (12.98,0.86) {ridge regression, one solve per subject\\[1pt]$\hat W_s=\arg\min_W\lVert Y_s-HW^{\top}\rVert_F^2+\lambda\lVert W\rVert_F^2$};
+\node[data,minimum width=1.95cm,minimum height=0.80cm,font=\fss,align=center] (ev) at (16.26,0.86) {$\hat y_s=\hat W_s\,h_\theta(x)$\\[1pt]Pearson $r$, held-out runs};
+\draw[flow] (fz) -- (rdg);
+\draw[flow] (rdg) -- (ev);
+\node[anchor=west,font=\fst,text=mut] at (8.60,0.20) {The training head is discarded; the refit uses all 1000 parcels, so the restriction to $K$ directions is not inherited.};
+\end{tikzpicture}
+\end{document}

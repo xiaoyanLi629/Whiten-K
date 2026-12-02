@@ -1,0 +1,7 @@
+R1_power|{}
+R2_knee40|{"rho_kind":"knee","rho_kc":40.0}
+R3_knee40_a15|{"rho_kind":"knee","rho_kc":40.0,"alpha":1.5}
+R4_power_shuf|{"couple":"shuffle"}
+R5_knee40_shuf|{"rho_kind":"knee","rho_kc":40.0,"couple":"shuffle"}
+R6_knee20|{"rho_kind":"knee","rho_kc":20.0}
+R7_knee40_noise2|{"rho_kind":"knee","rho_kc":40.0,"noise_mult":2.0}

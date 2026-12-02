@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="The Whiten-K pipeline: features pass through a trunk and a readout; the error is projected on K whitened directions for the loss; after training the readout is refitted in closed form.">
+
+<style>
+  :root { --bg: #ffffff; --ink: #1d2330; --muted: #5d6677; --line: #cfd4dc; --box: #f4f5f8; --pw: #2c6fbb; --snr: #e4572e; --mse: #5f6b7a; --good: #1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --ink: #e6e9ef; --muted: #98a2b3; --line: #3a4150; --box: #161b22; --pw: #6ea8ee; --snr: #ff8a63; --mse: #a7b0bf; --good: #6fcf9b; } }
+  text { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; fill: var(--ink); }
+  .m { fill: var(--muted); } .b { font-weight: 600; }
+  .box { fill: var(--box); stroke: var(--line); stroke-width: 1.4; }
+  .flow { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 7 6; animation: flow 1.1s linear infinite; }
+  .back { stroke: var(--snr); animation: flowb 1.1s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -26; } } @keyframes flowb { to { stroke-dashoffset: 26; } }
+  .pulse { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+  .show1 { animation: s1 8s ease-in-out infinite; } .show2 { animation: s2 8s ease-in-out infinite; }
+  @keyframes s1 { 0%, 38% { opacity: 1; } 50%, 88% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes s2 { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
+</style>
+<text class="b" x="480" y="34" text-anchor="middle" font-size="20">Train on K whitened directions, then refit in closed form</text>
+<rect class="box" x="24" y="78" width="168" height="86" rx="14"/><text class="b" x="108.0" y="118.0" text-anchor="middle" font-size="15">Stimulus features</text><text class="m" x="108.0" y="139.0" text-anchor="middle" font-size="13">video · audio · language</text>
+<rect class="box" x="258" y="78" width="190" height="86" rx="14"/><text class="b" x="353.0" y="118.0" text-anchor="middle" font-size="15">Shared trunk h(x)</text><text class="m" x="353.0" y="139.0" text-anchor="middle" font-size="13">state-space + Transformer</text>
+<rect class="box" x="514" y="78" width="190" height="86" rx="14"/><text class="b" x="609.0" y="118.0" text-anchor="middle" font-size="15">Readout W per subject</text><text class="m" x="609.0" y="139.0" text-anchor="middle" font-size="13">ŷ = W h(x) ∈ ℝ^q parcels</text>
+<rect class="box" x="770" y="78" width="166" height="86" rx="14"/><text class="b" x="853.0" y="118.0" text-anchor="middle" font-size="15">Error e = y − ŷ</text><text class="m" x="853.0" y="139.0" text-anchor="middle" font-size="13">against the response y</text>
+<path class="flow" d="M196 121 L252 121"/><path d="M246 114 L255 121 L246 128" fill="none" stroke="var(--muted)" stroke-width="2"/>
+<path class="flow" d="M452 121 L508 121"/><path d="M502 114 L511 121 L502 128" fill="none" stroke="var(--muted)" stroke-width="2"/>
+<path class="flow" d="M708 121 L764 121"/><path d="M758 114 L767 121 L758 128" fill="none" stroke="var(--muted)" stroke-width="2"/>
+<path class="flow" d="M853 164 L853 190"/>
+<rect class="box" x="700" y="190" width="236" height="62" rx="14"/><text class="b" x="818.0" y="218.0" text-anchor="middle" font-size="15">Project on K directions</text><text class="m" x="818.0" y="239.0" text-anchor="middle" font-size="13">z = U_Kᵀ e</text>
+<path class="flow back" d="M700 221 L353 221 L353 168"/><path d="M346 176 L353 166 L360 176" fill="none" stroke="var(--snr)" stroke-width="2"/>
+<text class="m" x="526" y="212" text-anchor="middle" font-size="13">gradient of L = (1/K) ‖z‖², equal weight per direction</text>
+<rect x="24" y="300" width="304" height="72" rx="14" class="box" style="stroke:var(--pw);stroke-width:2.2"/><text class="b" x="176" y="326" text-anchor="middle" font-size="15" style="fill:var(--pw)">PW-K</text><text class="m" x="176" y="348" text-anchor="middle" font-size="13">top-K principal components of y, unit variance</text>
+<rect x="344" y="300" width="304" height="72" rx="14" class="box" style="stroke:var(--snr);stroke-width:2.2"/><text class="b" x="496" y="326" text-anchor="middle" font-size="15" style="fill:var(--snr)">SNR-K</text><text class="m" x="496" y="348" text-anchor="middle" font-size="13">directions where cross-subject signal stands out</text>
+<path class="flow" d="M176 300 L176 276 L818 276 L818 256" style="stroke:var(--pw);animation-duration:1.6s"/><path class="flow" d="M496 300 L496 276" style="stroke:var(--snr);animation-duration:1.6s"/>
+<text class="m" x="24" y="268" font-size="13">U_K comes from one of two choices</text>
+<rect x="684" y="300" width="252" height="72" rx="14" class="box" style="stroke:var(--good);stroke-width:2.2"/><text class="b" x="810" y="326" text-anchor="middle" font-size="15" style="fill:var(--good)">After training: ridge refit</text><text class="m" x="810" y="348" text-anchor="middle" font-size="13">W on all q outputs, closed form</text>
+<path class="pulse" d="M656 336 l8 8 l16 -18" fill="none" stroke="var(--good)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

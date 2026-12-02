@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whiten-K · interactive companion</title>
+<meta name="description" content="Interactive companion to the Whiten-K paper: whitened output losses for brain encoding. Rotate the cortex, sweep K, inspect the directions and try the width-limited surrogate.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <h1>Whiten<span>-K</span></h1>
+  <p class="lede">Train brain-encoding models with <b>equal weight on the top-K whitened output directions</b>, then refit the readout in closed form. This page lets you look at what that does on movie fMRI (Algonauts 2025): where on the cortex it helps, how much depends on K, which directions the loss trains on, and when the idea should and should not work.</p>
+  <div class="btns"><a class="btn primary" href="#brain">Open the cortex</a><a class="btn" href="#theory">Try the surrogate</a><a class="btn" href="https://github.com/xiaoyanLi629/Whiten-K">Repository</a></div>
+  <div class="stats">
+    <div class="stat"><b>+0.0093 to +0.0106</b><small>held-out correlation gained by SNR-128 over the strongest baseline we ran, on four folds (2.7 to 3.9&nbsp;%); numbers from the paper's Table 1 comparison</small></div>
+    <div class="stat"><b>4 folds · 4 subjects · 1000 parcels</b><small>per-parcel correlations behind the maps below are those of the fixed-setting runs of Figure 2</small></div>
+    <div class="stat"><b>Weaker elsewhere</b><small>on CNeuroMod-THINGS and pseudo-bulk Perturb-seq the evidence is much smaller; the K-sweep panel shows all three</small></div>
+  </div>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#brain">Cortex</a><a href="#ksweep">Sweep K</a><a href="#directions">Directions</a><a href="#theory">Surrogate</a><a href="#timeseries">Predictions</a><a href="#about">About</a>
+</div></nav>
+
+<main>
+<section id="brain"><div class="wrap">
+  <h2>Where does the gain live?</h2>
+  <p class="sub">Per-parcel held-out correlation (Schaefer-1000 on the inflated fsaverage cortex). Drag to rotate, scroll to zoom, hover for a parcel. Choose what to show and what to subtract.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="viewer tall" id="v1"><div class="loading">loading the cortex…</div><div class="tip" id="tip1" hidden></div></div>
+      <div class="legend"><span id="lg1lo"></span><canvas id="lg1"></canvas><span id="lg1hi"></span><span class="nums" id="stats1"></span></div>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="card pad controls">
+        <div class="seg" id="mode"><button data-v="diff" class="on">Difference A − B</button><button data-v="acc">Accuracy of A</button></div>
+        <label>Model A<select id="selA"></select></label>
+        <label id="lblB">Model B (subtracted)<select id="selB"></select></label>
+        <label>Held-out fold<select id="selFold"></select></label>
+        <label>Subject<select id="selSubj"></select></label>
+        <div class="row"><label class="check"><input type="checkbox" id="chkOutline" checked> network outlines</label><label class="check"><input type="checkbox" id="chkApart"> open the brain</label><label class="check"><input type="checkbox" id="chkSpin"> auto-rotate</label></div>
+        <div class="row" id="viewBtns"><button class="chip" data-v="left">left</button><button class="chip" data-v="right">right</button><button class="chip" data-v="top">top</button><button class="chip" data-v="front">front</button><button class="chip" data-v="back">back</button><button class="chip" data-v="bottom">bottom</button></div>
+      </div>
+      <div class="card chartbox"><div class="note" style="margin:0 0 4px">Mean by functional network</div><div id="netbars"></div></div>
+    </div>
+  </div>
+  <div class="card chartbox" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between"><div><b>Against every baseline</b> <span class="note">difference in mean correlation with a paired 95&nbsp;% bootstrap interval</span></div>
+      <div class="row"><div class="seg" id="forestModel"><button data-v="snr128" class="on">SNR-128</button><button data-v="pw128">PW-128</button></div><div class="seg" id="forestFold"></div></div></div>
+    <div id="forest"></div>
+  </div>
+</div></section>
+
+<section id="ksweep"><div class="wrap">
+  <h2>How much does K matter?</h2>
+  <p class="sub">Gain over plain MSE (percent of its score) against the number of directions K, on the three settings of the paper. Movie fMRI: one point per held-out fold with its 95&nbsp;% interval. THINGS and Perturb-seq: one faint line per unit (subject or cell line) and the pooled gain with its interval.</p>
+  <div class="card chartbox">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="seg" id="dsTabs"><button data-v="movie" class="on">Movie fMRI (Algonauts)</button><button data-v="things">Image fMRI (THINGS)</button><button data-v="perturb">Perturb-seq</button></div>
+      <div class="row"><label class="check"><input type="checkbox" id="kPW" checked><span class="pill" style="background:var(--pw)"></span>PW-K</label><label class="check"><input type="checkbox" id="kSNR" checked><span class="pill" style="background:var(--snr)"></span>SNR-K</label></div></div>
+    <div id="kchart"></div><p class="note" id="knote"></p>
+  </div>
+</div></section>
+
+<section id="directions"><div class="wrap">
+  <h2>Which directions does the loss train on?</h2>
+  <p class="sub">PW-K whitens the K leading principal components of the targets. SNR-K takes the K directions where the part of the response that other subjects can predict stands out most against the remainder. Both are shown for fold 5 (Friends S6).</p>
+  <div class="grid2">
+    <div class="card"><div class="viewer mid" id="v2"><div class="loading">loading…</div></div><div class="legend"><span id="dirTitle" style="color:var(--ink)"></span><canvas id="lg2"></canvas><span class="nums">pattern over the cortex (arbitrary sign)</span></div></div>
+    <div style="display:grid;gap:16px">
+      <div class="card pad controls">
+        <div class="seg" id="basis"><button data-v="snr" class="on">SNR directions</button><button data-v="pca">Principal components</button></div>
+        <label><span class="lv"><span>Direction</span><b id="dirIdx">1</b></span><input type="range" id="dirK" min="1" max="8" value="1"></label>
+        <label>Subject<select id="dirSubj"></select></label>
+      </div>
+      <div class="card chartbox"><div class="note" style="margin:0 0 4px">Spectrum and the K that is trained on</div><div id="spec"></div>
+        <label style="display:grid;gap:3px;margin-top:8px;font-size:.82rem;color:var(--muted)"><span class="lv"><span>K (directions trained on)</span><b id="specK">128</b></span><input type="range" id="kSlider" min="1" max="512" value="128"></label></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="theory"><div class="wrap">
+  <h2>The width-limited surrogate</h2>
+  <p class="sub">In a linear model with aligned modes and limited width d, MSE keeps the d directions with the largest <i>predictable variance</i> ρ²λ, while equal-weight PW-K keeps the d most <i>predictable</i> directions (largest ρ²) among the first K. This toy lets you move the pieces. It is the paper's surrogate, not a trained network: it does not predict the size or sign of a gain on a new dataset.</p>
+  <div class="grid2">
+    <div class="card chartbox"><div id="pg"></div><p class="note" id="pgnote"></p></div>
+    <div class="card pad controls">
+      <label>Variance spectrum λ<select id="pgSpec"><option value="pow">power law λₖ ∝ k<sup>−a</sup></option><option value="real">measured: Algonauts, subject S1</option></select></label>
+      <label id="lblA"><span class="lv"><span>Steepness a</span><b id="aVal">1.6</b></span><input type="range" id="pgA" min="0.2" max="2" step="0.05" value="1.6"></label>
+      <label>Predictability ρ across ranks<select id="pgProf"><option value="bump">mid-rank directions are most predictable</option><option value="decay">top directions are most predictable</option><option value="flat">all equally predictable</option><option value="noisy">irregular (seeded)</option></select></label>
+      <label><span class="lv"><span>Width d (directions the model can keep)</span><b id="dVal">8</b></span><input type="range" id="pgD" min="1" max="30" value="8"></label>
+      <label><span class="lv"><span>PW-K: K</span><b id="kVal">24</b></span><input type="range" id="pgK" min="1" max="40" value="24"></label>
+      <dl class="kv" id="pgOut"></dl>
+    </div>
+  </div>
+</div></section>
+
+<section id="timeseries"><div class="wrap">
+  <h2>What do the predictions look like?</h2>
+  <p class="sub">Held-out Friends S6 (episode 1, first and second half), subject S1, seven parcels. The response (grey) with the predictions of SNR-128 and of plain MSE.</p>
+  <div class="card chartbox">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row"><label class="check">parcel <select id="tsParcel" style="width:auto"></select></label><div class="seg" id="tsRun"><button data-v="0" class="on">first half</button><button data-v="1">second half</button></div></div>
+      <div class="row"><label class="check"><input type="checkbox" id="tsMSE" checked><span class="pill" style="background:var(--mse)"></span>MSE</label><label class="check"><input type="checkbox" id="tsSNR" checked><span class="pill" style="background:var(--snr)"></span>SNR-128</label></div></div>
+    <div id="tsplot"></div><p class="note" id="tsnote"></p>
+  </div>
+</div></section>
+
+<section id="about"><div class="wrap">
+  <h2>About</h2>
+  <div class="card pad" style="max-width:860px">
+    <p style="margin-top:0">The page reads the result files of the paper's figures (<code>docs/data</code>) and nothing else. Maps and the forest plot use the fixed-setting runs of Figure 2 (12 epochs); the headline gain quoted at the top is from the separate comparison with the strongest baseline (plain MSE, 9 epochs) in Table 1.</p>
+    <p>Code, result files, the pre-specified decision rules and the scripts that rebuild every table and figure are in the repository. The comparison with tuned baselines is the point: on THINGS and Perturb-seq a comparison with plain MSE alone would have given a more favourable picture than the one with equal tuning.</p>
+    <p style="margin-bottom:0">Rendering: three.js (MIT), vendored in <code>docs/vendor</code>. No tracking, no external requests.</p>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">Whiten-K · interactive companion · manuscript in preparation</div></footer>
+<div class="tt" id="tt"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
