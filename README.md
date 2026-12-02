@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://xiaoyanli629.github.io/Whiten-K/">
+  <a href="https://lixiaoyan629.com/Whiten-K/">
     <img src="assets/hero_brain.webp" width="780" alt="A rotating inflated cortex coloured by how much SNR-128 improves the held-out correlation of every parcel over plain MSE on Algonauts 2025; the visual cortex gains most">
   </a>
 </p>
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://xiaoyanli629.github.io/Whiten-K/"><b>Interactive companion</b></a>
+  <a href="https://lixiaoyan629.com/Whiten-K/"><b>Interactive companion</b></a>
   &nbsp;·&nbsp; <a href="#where-it-stands-on-algonauts-2025">Leaderboards</a>
   &nbsp;·&nbsp; <a href="#the-idea">The idea</a>
   &nbsp;·&nbsp; <a href="#turn-the-cortex-on-github">3D</a>
@@ -53,13 +53,13 @@ On the out-of-distribution board the entry was first when it was submitted on 20
   <tr><td align="center"><sub>In-distribution, 2026-12-02 (click for full size)</sub></td><td align="center"><sub>Out-of-distribution, 2026-12-02 (click for full size)</sub></td></tr>
 </table>
 
-The first five rows with their per-subject accuracies are in [`docs/evidence/leaderboards_2026-12-02.json`](docs/evidence/leaderboards_2026-12-02.json), and the [interactive companion](https://xiaoyanli629.github.io/Whiten-K/#board) lets you re-rank them by subject. A leaderboard score is not a controlled test of the loss: the full pipeline behind these entries is not part of this repository yet, and the comparisons that isolate the loss are the ones in the paper and below.
+The first five rows with their per-subject accuracies are in [`docs/evidence/leaderboards_2026-12-02.json`](docs/evidence/leaderboards_2026-12-02.json), and the [interactive companion](https://lixiaoyan629.com/Whiten-K/#board) lets you re-rank them by subject. A leaderboard score is not a controlled test of the loss: the full pipeline behind these entries is not part of this repository yet, and the comparisons that isolate the loss are the ones in the paper and below.
 
 ## The idea
 
 <p align="center"><img src="assets/whitening.svg" width="860" alt="Animated: a cloud of outputs with very unequal variance along its principal directions becomes round when every direction is whitened"></p>
 
-MSE lets the variance of a direction decide how much it counts. Whitening gives each of the *K* directions the same weight, which moves gradient from the few high-variance directions to the mid-rank ones. In a linear surrogate with limited width this is exactly the difference between keeping the directions with the largest *predictable variance* ρ²λ (MSE) and the largest *predictability* ρ² among the first *K* (PW-*K*); [try it in the browser](https://xiaoyanli629.github.io/Whiten-K/#theory).
+MSE lets the variance of a direction decide how much it counts. Whitening gives each of the *K* directions the same weight, which moves gradient from the few high-variance directions to the mid-rank ones. In a linear surrogate with limited width this is exactly the difference between keeping the directions with the largest *predictable variance* ρ²λ (MSE) and the largest *predictability* ρ² among the first *K* (PW-*K*); [try it in the browser](https://lixiaoyan629.com/Whiten-K/#theory).
 
 ## How it works
 
@@ -85,7 +85,7 @@ After training, the trunk is frozen and the readout is refitted by ridge regress
 
 <p align="center"><img src="assets/ksweep.webp" width="860" alt="Animated: gain over MSE against the number of directions K on movie fMRI, THINGS and Perturb-seq"></p>
 
-<sub>Gain over plain MSE in percent of its score. Movie fMRI: one point per fold with its 95 % interval and the mean of the four folds. THINGS and Perturb-seq: one faint line per unit and the pooled gain. Interactive version with the intervals: [Sweep K](https://xiaoyanli629.github.io/Whiten-K/#ksweep).</sub>
+<sub>Gain over plain MSE in percent of its score. Movie fMRI: one point per fold with its 95 % interval and the mean of the four folds. THINGS and Perturb-seq: one faint line per unit and the pooled gain. Interactive version with the intervals: [Sweep K](https://lixiaoyan629.com/Whiten-K/#ksweep).</sub>
 
 ## Turn the cortex on GitHub
 
@@ -100,9 +100,9 @@ An STL file carries shape only, no colour; the coloured, per-parcel version is i
 
 ## Look at the cortex
 
-<p align="center"><a href="https://xiaoyanli629.github.io/Whiten-K/"><img src="assets/directions.webp" width="640" alt="Animated: the first eight SNR directions and principal components on the cortex, one after the other"></a></p>
+<p align="center"><a href="https://lixiaoyan629.com/Whiten-K/"><img src="assets/directions.webp" width="640" alt="Animated: the first eight SNR directions and principal components on the cortex, one after the other"></a></p>
 
-The first eight SNR directions (top row) and principal components (bottom row) of subject S1 on fold 5, drawn as patterns over the cortex; the sign of a direction is arbitrary. The [interactive companion](https://xiaoyanli629.github.io/Whiten-K/) lets you:
+The first eight SNR directions (top row) and principal components (bottom row) of subject S1 on fold 5, drawn as patterns over the cortex; the sign of a direction is arbitrary. The [interactive companion](https://lixiaoyan629.com/Whiten-K/) lets you:
 
 - rotate the cortex, open it up, and colour it by **accuracy** or by the **difference between any two of 20 models**, per fold and subject, with network outlines and parcel names on hover;
 - **click a parcel** to see how every model does there, and **click a network bar** to isolate that network on the cortex;
@@ -113,7 +113,7 @@ The first eight SNR directions (top row) and principal components (bottom row) o
 - compare predictions with the measured response in seven parcels;
 - **re-rank the leaderboard snapshots** of the two Algonauts 2025 benchmarks by subject and open the dated screenshots.
 
-[![Preview of the interactive companion](assets/site_preview.jpg)](https://xiaoyanli629.github.io/Whiten-K/)
+[![Preview of the interactive companion](assets/site_preview.jpg)](https://lixiaoyan629.com/Whiten-K/)
 
 To open it locally: `python3 -m http.server -d docs 8000` and visit `http://localhost:8000`. The page reads only the files in `docs/data` and loads no external resource.
 
