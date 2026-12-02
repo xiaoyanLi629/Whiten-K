@@ -106,3 +106,6 @@ a.stat.link { color: inherit; display: block; } a.stat.link:hover { text-decorat
 .chartbox label .lv { display: flex; justify-content: space-between; gap: 8px; }
 .chartbox label .lv b { color: var(--ink); }
 #boardbars, #pinbars { overflow-x: auto; } #boardbars svg { min-width: 520px; } #pinbars svg { min-width: 500px; }
+
+/* embedded in another page (?embed=1): no hero or footer, the section bar stays */
+.embed .hero, .embed footer { display: none; } .embed section:first-of-type { padding-top: 18px; }
