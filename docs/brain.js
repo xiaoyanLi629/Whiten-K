@@ -92,8 +92,8 @@ export class BrainView {
         if (p >= 1000) { const k = 0.74 - 0.12 * s; r = g = b = k; }
         else {
           const c = this.cm((this.vals[p] - this.vmin) / span), k = 1 - 0.2 * s;
-          r = c[0] * k; g = c[1] * k; b = c[2] * k;
-          if (this.outline && h.edge[v]) { r *= 0.58; g *= 0.58; b *= 0.58; }
+          const o = this.outline ? 1 - 0.46 * (h.edge[v] / 255) : 1;
+          r = c[0] * k * o; g = c[1] * k * o; b = c[2] * k * o;
         }
         a[3 * v] = r; a[3 * v + 1] = g; a[3 * v + 2] = b;
       }

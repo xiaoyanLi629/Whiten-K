@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://xiaoyanli629.github.io/Whiten-K/">
-    <img src="assets/hero_brain.gif" width="780" alt="A rotating inflated cortex coloured by how much SNR-128 improves the held-out correlation of every parcel over plain MSE on Algonauts 2025; the visual cortex gains most">
+    <img src="assets/hero_brain.webp" width="780" alt="A rotating inflated cortex coloured by how much SNR-128 improves the held-out correlation of every parcel over plain MSE on Algonauts 2025; the visual cortex gains most">
   </a>
 </p>
 
@@ -59,13 +59,13 @@ After training, the trunk is frozen and the readout is refitted by ridge regress
 | **CNeuroMod-THINGS** image fMRI | PW-*K* beats a tuned MSE network by about 0.01, but that network is itself below ridge regression on the same features. The whitened loss exceeds ridge by only +0.0025 to +0.0035 in the pre-specified comparison and, with wider grids, not detectably under one of two readouts. |
 | **Perturb-seq** (pseudo-bulk; non-neural control) | A first comparison at fixed settings found no detectable gain. With equal tuning the PW basis is +0.0052 to +0.0087 over MSE, not distinguishable from a recalibrated MSE with a shared readout; the SNR basis gives nothing. |
 
-<p align="center"><img src="assets/ksweep.gif" width="860" alt="Animated: gain over MSE against the number of directions K on movie fMRI, THINGS and Perturb-seq"></p>
+<p align="center"><img src="assets/ksweep.webp" width="860" alt="Animated: gain over MSE against the number of directions K on movie fMRI, THINGS and Perturb-seq"></p>
 
 <sub>Gain over plain MSE in percent of its score. Movie fMRI: one point per fold with its 95 % interval and the mean of the four folds. THINGS and Perturb-seq: one faint line per unit and the pooled gain. Interactive version with the intervals: [Sweep K](https://xiaoyanli629.github.io/Whiten-K/#ksweep).</sub>
 
 ## Look at the cortex
 
-<p align="center"><a href="https://xiaoyanli629.github.io/Whiten-K/"><img src="assets/directions.gif" width="640" alt="Animated: the first eight SNR directions and principal components on the cortex, one after the other"></a></p>
+<p align="center"><a href="https://xiaoyanli629.github.io/Whiten-K/"><img src="assets/directions.webp" width="640" alt="Animated: the first eight SNR directions and principal components on the cortex, one after the other"></a></p>
 
 The first eight SNR directions (top row) and principal components (bottom row) of subject S1 on fold 5, drawn as patterns over the cortex; the sign of a direction is arbitrary. The [interactive companion](https://xiaoyanli629.github.io/Whiten-K/) lets you:
 
